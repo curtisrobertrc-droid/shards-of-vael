@@ -1,6 +1,8 @@
 # Credits
 
-**Shards of Vael** is an original game world by Rob, his son and Grok Bot. No names, story, art or music from any other game are used.
+**Shards of Vael: Vault Runners** is an original game world by Rob, his son and Grok Bot. No names, story, art or music from any other game are used. The playable game is a squad run through the vault under Greenhollow. The earlier open-vale test build’s places (the beacon, Millbrook, Thornwood, the Old Graveyard, Bramble Shrine, the Mill of Ashes) are the setting.
+
+The music in the game is a short loop cut from each full track below, so the download stays small. The full files are still in `audio/`.
 
 ## 3D models (CC0 / public domain)
 All 3D models are by **Kenney** — https://www.kenney.nl — released under Creative Commons Zero (CC0):
