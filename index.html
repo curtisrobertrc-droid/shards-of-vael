@@ -3,9 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
-<title>Shards of Vael — Greenhollow (test build)</title>
-<meta name="description" content="Shards of Vael: a fantasy action RPG test build. One zone, one class, four quests.">
-<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><polygon points='32,4 52,32 32,60 12,32' fill='%238a1a14' stroke='%23c9a24a' stroke-width='3'/></svg>">
+<title>Shards of Vael: Vault Runners</title>
+<meta name="description" content="Shards of Vael: Vault Runners. A squad dungeon run through the vault under Greenhollow. Original world. Free in the browser.">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><polygon points='32,4 56,32 32,60 8,32' fill='%238a1a14' stroke='%23c9a24a' stroke-width='3'/></svg>">
 <link rel="preload" href="fonts/Cinzel.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="style.css">
 <script type="importmap">{ "imports": { "three": "./lib/three.module.min.js" } }</script>
@@ -13,64 +13,57 @@
 <body>
 <div id="game"></div>
 <div id="vignette"></div>
-<div id="bloodflash"></div>
+<div id="hurt"></div>
+<div id="letterbox"><div class="top"></div><div class="bot"></div></div>
 <div id="labels"></div>
+<div id="bosscard" class="hidden"><div class="bc1"></div><div class="bc2"></div></div>
 <div id="hud" class="hidden">
-  <div id="pframe" class="frame">
-    <div class="fname"><span id="pname">Warden</span> <span class="lvl" id="plvl">1</span></div>
-    <div class="bar hp"><div id="php"></div><span id="phpt"></span></div>
-    <div class="bar res"><div id="pres"></div><span id="prest"></span></div>
-    <div class="gold">🪙 <span id="pgold">0</span> <span id="ppot" class="pot">🧪 0</span></div>
-  </div>
-  <div id="tframe" class="frame hidden">
-    <div class="fname"><span id="tname"></span> <span class="lvl" id="tlvl"></span></div>
-    <div class="bar hp enemy"><div id="thp"></div><span id="thpt"></span></div>
-  </div>
-  <canvas id="minimap" width="160" height="160"></canvas>
-  <div id="tracker"></div>
+  <div id="party"></div>
+  <div id="objective"></div>
+  <div id="wallet"></div>
+  <canvas id="minimap" width="150" height="150"></canvas>
+  <div id="bossbar" class="hidden"><div class="bn"></div><div class="bt"></div><div class="bb"><div></div></div></div>
   <div id="topbtns">
-    <button data-act="char" title="Character & bag (C / B)">🎒</button>
-    <button data-act="talents" title="Talents (T)">🌟</button>
-    <button data-act="menu" title="Menu (Esc)">☰</button>
+    <button id="btn-mute" title="Mute">🔊</button>
+    <button id="btn-pause" title="Pause">Ⅱ</button>
   </div>
   <div id="hotbar"></div>
-  <div id="xpbar"><div id="xpfill"></div><span id="xptext"></span></div>
-  <div id="log"></div>
-  <div id="bossbar" class="hidden"><div class="bn"></div><div class="bt"></div><div class="bb"><div></div></div></div>
-  <div id="bosscard" class="hidden"><div class="bc1"></div><div class="bc2"></div></div>
   <div id="toast"></div>
-  <button id="interact" class="hidden">💬 Talk</button>
-  <div id="joy" class="hidden"><div id="joyknob"></div></div>
+  <button id="interact" class="hidden">Talk</button>
+  <div id="joy"><div id="joyknob"></div></div>
 </div>
 
 <div id="title" class="screen">
   <div class="tbox">
+    <div class="eyebrow">Greenhollow Vale</div>
     <div class="logo">Shards of Vael</div>
-    <div class="sub">The Lantern moon is broken. The dead do not rest.<br><span>Greenhollow Vale · test build</span></div>
-    <div id="loadbar"><div id="loadfill"></div></div>
+    <div class="sub">Vault Runners</div>
+    <p class="lede">The Lantern moon is broken. The vault changes at London dawn.</p>
+    <div id="loadbar"><div id="loadfill"></div><span id="loadnote">Waking the beacon…</span></div>
     <div id="tbuttons" class="hidden">
       <button id="btn-continue" class="big hidden">Continue</button>
-      <button id="btn-new" class="big">New Game</button>
-      <button id="btn-howto">How to play</button>
+      <button id="btn-new" class="big">New expedition</button>
+      <button id="btn-how">How to play</button>
       <button id="btn-credits">Credits</button>
     </div>
-    <div id="howto" class="hidden info">
-      <p><b>Desktop:</b> WASD or arrow keys to move. Click an enemy to target it, or press <b>F</b> / <b>Tab</b> to attack the nearest. You auto-attack when close. Skills <b>1–4</b>, potion <b>Q</b>, talk or enter <b>E</b>, bag <b>C</b>, talents <b>T</b>, mouse wheel to zoom.</p>
-      <p><b>Phone:</b> drag anywhere on the left of the screen to move. Tap ⚔️ to attack the nearest enemy, and use the skill buttons around it.</p>
-      <p>Talk to Captain Edda (yellow <b>!</b>) to begin. Your progress saves in this browser.</p>
-    </div>
-    <div id="credits" class="hidden info">
-      <p>Design & code: Rob, his son & Grok Bot. Original world and story.</p>
-      <p>3D models: <b>Kenney</b> (www.kenney.nl) — Mini Characters, Graveyard Kit, Fantasy Town Kit, Survival Kit, Mini Dungeon, Nature Kit. Extra props from Poly Pizza by <b>Quaternius</b>, <b>iPoly3D</b> and <b>Kay Lousberg</b>. All CC0 / public domain.</p>
-      <p>Sound effects: <b>Kenney</b> — RPG Audio, Impact Sounds, Interface Sounds. Extra effects by rubberduck and Juhani Junkala (OpenGameArt). All CC0.</p>
-      <p>Music: <b>Ruhinre</b> "Whispers in the Fog", <b>RandomMind</b> "Lament for a Warrior's Soul", <b>congusbongus</b> "Ancient caverns" (OpenGameArt). Ambience: <b>SketchMan3</b> (wind), <b>zeroisnotnull</b> and <b>IgnasD</b> (crows), <b>Joseph Sardin / BigSoundBank</b> (bell). All CC0.</p><p>Fonts: <b>Cinzel</b> (Natanael Gama) and <b>EB Garamond</b> (Georg Duffner, Octavio Pardo), SIL Open Font Licence.</p>
-      <p>Engine: three.js (MIT licence).</p>
+    <div id="howto" class="hidden info"></div>
+    <div id="credits" class="hidden info"></div>
+  </div>
+</div>
+
+<div id="intro" class="screen hidden">
+  <div class="tbox story">
+    <div class="eyebrow" id="intro-kicker">The Vale</div>
+    <p id="introtext"></p>
+    <div class="btnrow">
+      <button id="intro-skip" class="pbtn">Skip</button>
+      <button id="intro-next" class="pbtn go">Continue</button>
     </div>
   </div>
 </div>
 
-<div id="panel" class="hidden"><div class="phead"><span id="ptitle"></span><button id="pclose">✕</button></div><div id="pbody"></div></div>
-<div id="card" class="hidden"></div>
+<div id="overlay" class="screen hidden"></div>
+<div id="panel" class="hidden"><div class="phead"><span id="ptitle"></span><button id="pclose" type="button">✕</button></div><div id="pbody"></div></div>
 <div id="fade"></div>
 <script type="module" src="js/main.js"></script>
 </body>

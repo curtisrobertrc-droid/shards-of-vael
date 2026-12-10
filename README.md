@@ -1,23 +1,32 @@
-# Shards of Vael — Greenhollow (Phase 1 test build)
+# Shards of Vael: Vault Runners
 
-A WoW-inspired fantasy action RPG in the browser, built in three.js with an isometric camera. Original world.
+A squad dungeon run set in Greenhollow Vale. Original world. Free in the browser.
 
-**Play:** https://curtisrobertrc-droid.github.io/shards-of-vael/
+The Lantern moon is broken. Under the old mill, a vault rearranges itself at every London dawn. You lead up to four guardians. The others follow and fight. Shards are the loot and the coin.
 
-## What's in this build
-- One zone (Greenhollow Vale): village, Millbrook Farms, the Old Graveyard, Thornwood bandit camp, Bramble Shrine
-- One class: the Warden (tank) with auto-attack + 4 skills (Shield Bash, Cleave, Charge, Second Wind) and a Resolve resource
-- 4-quest storyline from Captain Edda Thorne and Pip Wickerly, ending with the Shrine Wraith boss
-- Enemies with simple AI (wander, aggro, chase, leash home, respawn), an elite (Grubb) and a boss with red-circle attacks
-- Loot with rarity colours (Common → Epic), 8 gear slots, stats, compare & equip
-- XP and levelling (cap 10 for this build), gold, a vendor (buy/sell), healing draughts
-- Progress saves in the browser (localStorage)
-- Desktop: WASD + mouse; Phone: virtual joystick + skill buttons
+**Play from this folder:** `python3 -m http.server` and open the printed address. See [BUILD.md](BUILD.md) for the GitHub Pages, itch.io, and Y8 packages.
+
+## A run
+
+- **Beacon yard.** Edda sets the squad. Pip spends shards. The notice board is the shared ledger. The mill door starts the day.
+- **Daily vault.** Eight chambers and a keeper. The layout is seeded from the London date, so everyone has the same vault until dawn.
+- **Endless descent.** The same doors, and they do not stop. It gets harder. The endless score stays on this device. Only the daily vault is sent to the ledger.
+- **Between runs.** Raise a guardian, recruit Sir Caldus, Marla Reed, or Ness Bramble, and buy weapons, wards, and trinkets. Three rarities: Ash, Bright, Lantern.
+
+Progress is saved in this browser (`localStorage`). There is no account and no chat.
 
 ## Controls
-WASD/arrows move · click an enemy to target · F/Tab attack nearest · 1–4 skills · Q potion · E talk · C bag · mouse wheel zoom
 
-## Run locally
-Serve the folder with any static server, e.g. `python3 -m http.server`, and open `index.html`.
+WASD or arrows move. Click a foe to mark them. Click the ground to walk there. `1` and `2` are the leader’s skills. `Q` is a draught. `F` marks the nearest foe. `E` talks in the village. `Esc` pauses. `M` mutes. The wheel zooms.
 
-See CREDITS.md for asset credits.
+On a phone, the stick is on the left and the buttons are on the right.
+
+## Ledger
+
+Daily scores go to the Deadspan Arcade at `https://deadspan-arcade.netlify.app`, game id `vael`, in the same shape as Deadspan: Outpost. Nicknames are two words from the arcade’s list.
+
+The server allow-list currently accepts `deadspan` and `outpost` only. Until `vael` is added, the game saves the score on this device and says the ledger refused it.
+
+## Credits
+
+Original world by Rob, his son, and the people of Greenhollow. 3D models and sound effects by **Kenney** (kenney.nl), CC0. Full list in [CREDITS.md](CREDITS.md).
