@@ -14,12 +14,13 @@ body.q-low #vignette{background:radial-gradient(ellipse 80% 75% at 50% 48%,trans
 body.cine #letterbox .top,body.cine #letterbox .bot{height:11vh}
 #letterbox .top{top:0}#letterbox .bot{bottom:0}
 #labels{position:fixed;inset:0;pointer-events:none;overflow:hidden;z-index:3}
-.tag{position:absolute;transform:translate(-50%,-100%);text-align:center;font-family:"Cinzel",serif;font-size:12px;text-shadow:0 1px 2px #000;white-space:nowrap}
-.tag .hb{width:54px;height:5px;margin:2px auto 0;background:#1a0806;border:1px solid #000}
-.tag .hb i{display:block;height:100%;background:#9a2418}
-.tag.hero .hb i{background:#6f9a45}
-.tag.focus{color:#f0d090}
-.tag.boss{color:#e7c27a;font-size:14px}
+.tag{position:absolute;transform:translate(-50%,-100%);text-align:center;pointer-events:none}
+.tag .hb{width:28px;height:4px;margin:0 auto;background:rgba(0,0,0,.65);border-radius:2px;overflow:hidden}
+.tag .hb i{display:block;height:100%;background:#e24a38}
+.tag.hero .hb{width:22px}
+.tag.hero .hb i{background:#7dce62}
+.tag.boss .hb{width:48px;height:5px}
+.tag.focus .hb{box-shadow:0 0 0 1px #f0d090}
 .ft{position:absolute;transform:translate(-50%,-50%);font-family:"Cinzel",serif;font-weight:700;font-size:16px;text-shadow:0 2px 2px #000;pointer-events:none}
 .ft.crit{color:#ffd060;font-size:24px}.ft.dmg{color:#f4efe4}.ft.hurt{color:#ff5a45}.ft.heal{color:#9dffa8}.ft.loot{color:#e2c27a;font-size:14px}
 #hud{position:fixed;inset:0;pointer-events:none;z-index:4}

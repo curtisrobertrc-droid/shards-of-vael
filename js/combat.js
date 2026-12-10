@@ -109,27 +109,37 @@ export function createCombat(scene, G, SkeletonUtils) {
     c.flash = t;
   }
 
-  function attachGear(c) {
+  function attachGear(c, mode) {
+    if (!mode || mode === 'none' || mode === false) return;
     let arm = null;
     let armL = null;
     c.obj.traverse((o) => {
       if (o.name === 'arm-right') arm = o;
       if (o.name === 'arm-left') armL = o;
     });
-    if (arm && G['chars/weapon-sword']) {
+    if (arm && G['chars/weapon-sword'] && mode !== 'shield') {
       const sw = G['chars/weapon-sword'].scene.clone(true);
       sw.position.set(0, -0.2, 0.06);
       sw.rotation.set(0.9, 0, 0);
       sw.scale.setScalar(1.45);
       arm.add(sw);
     }
-    if (armL && G['chars/shield-round']) {
+    if (armL && G['chars/shield-round'] && (mode === 'both' || mode === true)) {
       const sh = G['chars/shield-round'].scene.clone(true);
       sh.position.set(0.07, -0.1, 0.02);
       sh.rotation.set(0, Math.PI / 2, 0);
       sh.scale.setScalar(0.8);
       armL.add(sh);
     }
+  }
+  function addCape(holder, color, wide) {
+    const cloth = new THREE.MeshStandardMaterial({ color, roughness: 0.8, side: THREE.DoubleSide, emissive: new THREE.Color(color), emissiveIntensity: 0.18 });
+    const cape = new THREE.Mesh(new THREE.PlaneGeometry(wide, 0.78), cloth);
+    cape.position.set(0, 0.82, -0.22);
+    holder.add(cape);
+    const band = new THREE.Mesh(new THREE.BoxGeometry(wide * 0.95, 0.1, 0.14), cloth);
+    band.position.set(0, 1.18, 0.02);
+    holder.add(band);
   }
 
   function addEyes(holder, color, y, s) {
@@ -264,15 +274,19 @@ export function createCombat(scene, G, SkeletonUtils) {
   }
 
   function tell(x, z, radius, windup, dmg, hits, src) {
+    const col = hits === 'foes' ? 0xd090ff : 0xff3a18;
     const geo = new THREE.CircleGeometry(radius, 28);
     geo.rotateX(-Math.PI / 2);
-    const base = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color: hits === 'foes' ? 0xc060ff : 0xff2a1a, transparent: true, opacity: 0.22, depthWrite: false }));
-    const fill = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color: hits === 'foes' ? 0xd090ff : 0xff3a1a, transparent: true, opacity: 0.5, depthWrite: false }));
-    base.position.set(x, 0.06, z);
-    fill.position.set(x, 0.08, z);
-    fill.scale.set(0.02, 1, 0.02);
-    scene.add(base); scene.add(fill);
-    sim.tells.push({ x, z, radius, windup, t: 0, dmg, hits, src, base, fill });
+    const base = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: 0.38, depthWrite: false }));
+    const fill = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color: 0xfff2a0, transparent: true, opacity: 0.72, depthWrite: false }));
+    const edge = new THREE.Mesh(new THREE.RingGeometry(Math.max(0.2, radius - 0.18), radius + 0.05, 32), new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: 0.95, depthWrite: false, side: THREE.DoubleSide }));
+    edge.rotation.x = -Math.PI / 2;
+    base.position.set(x, 0.05, z);
+    fill.position.set(x, 0.07, z);
+    edge.position.set(x, 0.09, z);
+    fill.scale.set(0.04, 1, 0.04);
+    scene.add(base); scene.add(fill); scene.add(edge);
+    sim.tells.push({ x, z, radius, windup, t: 0, dmg, hits, src, base, fill, edge });
   }
 
   function launch(src, x, z, tx, tz, speed, dmg, hits, color, arc = 0) {
@@ -306,7 +320,16 @@ export function createCombat(scene, G, SkeletonUtils) {
   }
 
   function ftext(text, a, kind) {
-    ev('float', { text, x: a.pos.x, y: 2.1 * (a.scale || 1), z: a.pos.z, kind });
+    sim.floatN = (sim.floatN || 0) + 1;
+    const ang = sim.floatN * 2.2;
+    const spread = 0.55 + (sim.floatN % 3) * 0.22;
+    ev('float', {
+      text,
+      x: a.pos.x + Math.cos(ang) * spread,
+      y: 1.7 * (a.scale || 1) + (sim.floatN % 4) * 0.18,
+      z: a.pos.z + Math.sin(ang) * spread,
+      kind,
+    });
   }
 
   function strike(target, raw, src, opt = {}) {
@@ -321,13 +344,38 @@ export function createCombat(scene, G, SkeletonUtils) {
     d *= target.ally ? (70 / (70 + arm)) : (86 / (86 + arm));
     d = Math.max(1, Math.round(d));
     target.hp -= d;
-    flash(target.char, crit ? 0xffe0a0 : 0xffffff, crit ? 0.14 : 0.08);
+    flash(target.char, crit ? 0xfff0c0 : 0xffffff, crit ? 0.2 : 0.12);
+    target.squash = crit ? 0.16 : 0.1;
+    if (target.char.lock <= 0.05 && !target.boss) play(target.char, 'crouch', true, 2.4);
     ftext(crit ? d + '!' : String(d), target, crit ? 'crit' : (target.ally ? 'hurt' : 'dmg'));
-    burst(new THREE.Vector3(target.pos.x, 1.1, target.pos.z), crit ? 0xffe0a0 : 0xfff2dd, crit ? 12 : 6, { speed: 3.5, life: 0.35, up: 2 });
+    burst(new THREE.Vector3(target.pos.x, 1.15, target.pos.z), crit ? 0xffe0a0 : 0xfff6e0, crit ? 16 : 8, { speed: 4.2, life: 0.4, up: 2.4 });
+    if (src && src.pos && !target.boss) {
+      const dx = target.pos.x - src.pos.x;
+      const dz = target.pos.z - src.pos.z;
+      const len = Math.hypot(dx, dz) || 1;
+      const kb = (opt.heavy || crit ? 1.05 : 0.42);
+      target.pos.x += (dx / len) * kb;
+      target.pos.z += (dz / len) * kb;
+    } else if (src && src.pos && target.boss) {
+      const dx = target.pos.x - src.pos.x;
+      const dz = target.pos.z - src.pos.z;
+      const len = Math.hypot(dx, dz) || 1;
+      target.pos.x += (dx / len) * 0.18;
+      target.pos.z += (dz / len) * 0.18;
+    }
+    if (!sim.lowFx && (crit || opt.heavy)) {
+      const flashL = new THREE.PointLight(crit ? 0xffe0a0 : 0xfff4dd, 16, 5, 2);
+      flashL.position.set(target.pos.x, 1.2, target.pos.z);
+      scene.add(flashL);
+      sim.fx.push({ m: flashL, t: 0, life: 0.12, update(f) { flashL.intensity = 16 * (1 - f); } });
+    }
     if (opt.stun) target.stun = Math.max(target.stun, opt.stun);
     ev('snd', { n: crit ? 'crit' : 'hit' });
-    if (crit || opt.heavy) sim.hitstop = Math.max(sim.hitstop, opt.heavy ? 0.07 : 0.04);
-    sim.shake = Math.max(sim.shake, crit ? 0.16 : 0.07);
+    if (crit || opt.heavy) {
+      sim.hitstop = Math.max(sim.hitstop, opt.heavy ? 0.07 : 0.045);
+      sim.zoomPunch = 1;
+    }
+    sim.shake = Math.max(sim.shake, crit ? 0.22 : 0.08);
     if (target.hp <= 0) kill(target);
     return d;
   }
@@ -345,8 +393,10 @@ export function createCombat(scene, G, SkeletonUtils) {
     if (a.down) return;
     a.down = true;
     a.hp = 0;
+    a.deathT = 0;
     play(a.char, 'die', true, 1);
-    burst(new THREE.Vector3(a.pos.x, 1, a.pos.z), a.ally ? 0xff6050 : 0xd8d0c0, a.boss ? 28 : 14, { speed: 3, up: 3, life: 0.8 });
+    burst(new THREE.Vector3(a.pos.x, 1, a.pos.z), a.ally ? 0xff6050 : 0xffe8c0, a.boss ? 36 : 20, { speed: 3.4, up: 3.2, life: 0.9 });
+    if (!a.ally) burst(new THREE.Vector3(a.pos.x, 0.8, a.pos.z), a.def?.eyes || 0xc8b8a0, 14, { speed: 2, up: 1.4, life: 0.7, soft: true });
     if (sim.focus === a) sim.focus = null;
     if (a.ally) {
       if (a.leader) ev('fail');
@@ -362,6 +412,7 @@ export function createCombat(scene, G, SkeletonUtils) {
       ev('bossdown', { name: a.name });
       sim.hitstop = Math.max(sim.hitstop, 0.12);
       sim.shake = Math.max(sim.shake, 0.4);
+      sim.zoomPunch = 1;
     }
     if (!living(sim.foes).length && !sim.cleared) {
       sim.cleared = true;
@@ -398,7 +449,8 @@ export function createCombat(scene, G, SkeletonUtils) {
     const rec = save.roster[id] || { lv: 1, gear: {} };
     const st = heroStats(def, rec.lv || 1, rec.gear);
     const c = makeChar(def.model, 1.75 * def.scale, def.tint);
-    if (def.gear) attachGear(c);
+    attachGear(c, def.gear);
+    if (def.cape) addCape(c.holder, def.cape, def.wide || 0.5);
     play(c, 'idle');
     const h = {
       id, name: def.name, role: def.role, ally: true, leader: id === sim.leaderId,
@@ -418,14 +470,14 @@ export function createCombat(scene, G, SkeletonUtils) {
     if (!def) return null;
     const mul = sim.mul || 1;
     const c = makeChar(def.model, 1.7 * def.scale * (boss ? 1 : 1), def.tint || null);
-    if (def.gear) attachGear(c);
+    if (def.gear) attachGear(c, def.gear === true ? 'both' : def.gear);
     if (def.ghost) c.obj.traverse((o) => {
       if (!o.isMesh) return;
       o.material.transparent = true;
-      o.material.opacity = 0.8;
-      o.material.color.multiplyScalar(0.35);
-      o.material.emissive = new THREE.Color(def.eyes || 0x8866cc);
-      o.material.emissiveIntensity = 0.45;
+      o.material.opacity = 0.88;
+      o.material.color.setHex(0x2a1848);
+      o.material.emissive = new THREE.Color(def.eyes || 0xaa66ee);
+      o.material.emissiveIntensity = 0.55;
       o.userData.em = o.material.emissive.clone();
       o.userData.emI = 0.45;
     });
@@ -703,8 +755,13 @@ export function createCombat(scene, G, SkeletonUtils) {
   function updateFoe(e, dt) {
     if (e.down) {
       e.deathT += dt;
-      if (e.deathT > 2.2 && e.deathT < 3.4) e.char.holder.position.y = -(e.deathT - 2.2);
-      if (e.deathT > 3.4) e.char.holder.visible = false;
+      const k = Math.min(1, e.deathT / 0.85);
+      e.char.holder.scale.setScalar(1 - k * 0.55);
+      e.char.holder.position.y = k * 1.1;
+      e.char.obj.traverse((o) => {
+        if (o.isMesh && o.material) { o.material.transparent = true; o.material.opacity = Math.max(0, 1 - k); }
+      });
+      if (e.deathT > 0.95) e.char.holder.visible = false;
       return;
     }
     if (sim.hold) return;
@@ -836,7 +893,8 @@ export function createCombat(scene, G, SkeletonUtils) {
     for (const t of [...sim.tells]) {
       t.t += dt;
       const f = Math.min(1, t.t / t.windup);
-      t.fill.scale.set(Math.max(0.02, f), 1, Math.max(0.02, f));
+      t.fill.scale.set(Math.max(0.04, f), 1, Math.max(0.04, f));
+      if (t.edge) t.edge.material.opacity = 0.65 + Math.sin(t.t * 16) * 0.35;
       if (t.t < t.windup) continue;
       const list = t.hits === 'foes' ? sim.foes : sim.heroes;
       for (const o of living(list)) {
@@ -845,7 +903,7 @@ export function createCombat(scene, G, SkeletonUtils) {
       ring(t.x, t.z, t.radius, t.hits === 'foes' ? 0xc080ff : 0xff6a3a, 0.35);
       burst(new THREE.Vector3(t.x, 0.4, t.z), 0xff8a40, 16, { speed: t.radius, up: 2.5, life: 0.4 });
       sim.shake = Math.max(sim.shake, 0.2);
-      scene.remove(t.base); scene.remove(t.fill);
+      scene.remove(t.base); scene.remove(t.fill); if (t.edge) scene.remove(t.edge);
       sim.tells.splice(sim.tells.indexOf(t), 1);
     }
   }
@@ -884,13 +942,20 @@ export function createCombat(scene, G, SkeletonUtils) {
       // materials store base on the mesh; reset to black-ish unless ghost rim
       if (c.flash <= 0) for (const o of c.obj ? [] : []) void o;
     }
-    if (c.flash <= 0) {
+    if (c.flash <= 0 && !a.down) {
       c.obj.traverse((o) => {
         if (o.isMesh && o.userData && o.userData.em) {
           o.material.emissive.copy(o.userData.em);
           o.material.emissiveIntensity = o.userData.emI || 0;
         }
       });
+    }
+    if (!a.down && a.squash > 0) {
+      a.squash -= dt;
+      const s = 1 + Math.sin((0.16 - a.squash) * 28) * 0.07;
+      c.holder.scale.set(s, Math.max(0.8, 2 - s), s);
+    } else if (!a.down && Math.abs(c.holder.scale.x - 1) > 0.001 && a.squash <= 0) {
+      c.holder.scale.setScalar(1);
     }
     if (a.ghost && !a.down) a.pos.y = 0.25 + Math.sin(sim.t * 2 + a.pos.x) * 0.12;
     else if (!a.down) a.pos.y = 0;

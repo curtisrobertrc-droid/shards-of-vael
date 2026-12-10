@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { loadAssets } from './assets.js';
 import { createPost } from './fx.js';
 import { createCombat } from './combat.js';
-import { buildHub, buildChamber, dropGroup } from './world.js';
+import { buildHub, buildChamber, dropGroup, tickFireflies } from './world.js';
 import { unlock, loadSfx, preloadMusic, setMood, audioSettings, snd } from './audio.js';
 import { createBoard, readNick, writeNick, nicknameFromLists, isListedNickname } from './board.js';
 import {
@@ -23,7 +23,7 @@ renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure = 1.22;
+renderer.toneMappingExposure = 1.72;
 $('game').appendChild(renderer.domElement);
 
 const scene = new THREE.Scene();
@@ -32,9 +32,9 @@ scene.fog = new THREE.Fog(0x1b1f18, 22, 68);
 const camera = new THREE.PerspectiveCamera(42, innerWidth / innerHeight, 0.25, 180);
 const post = createPost(renderer, scene, camera);
 
-const hemi = new THREE.HemisphereLight(0x9aa090, 0x2a241c, 1.05);
+const hemi = new THREE.HemisphereLight(0xfff0d4, 0x6a5848, 1.9);
 scene.add(hemi);
-const sun = new THREE.DirectionalLight(0xd0c8b0, 1.35);
+const sun = new THREE.DirectionalLight(0xfff6e4, 2.4);
 sun.castShadow = true;
 sun.shadow.mapSize.set(1024, 1024);
 sun.shadow.bias = -0.0004;
@@ -42,12 +42,31 @@ sun.shadow.normalBias = 0.04;
 const sc = sun.shadow.camera;
 sc.near = 1; sc.far = 90; sc.left = -24; sc.right = 24; sc.top = 24; sc.bottom = -24;
 scene.add(sun); scene.add(sun.target);
+const rim = new THREE.DirectionalLight(0xc5e4ff, 1.2);
+rim.position.set(-14, 10, -8);
+scene.add(rim);
+const key = new THREE.PointLight(0xffc56a, 30, 18, 1.5);
+scene.add(key);
+const sky = new THREE.Mesh(
+  new THREE.SphereGeometry(78, 20, 12),
+  new THREE.ShaderMaterial({
+    side: THREE.BackSide,
+    depthWrite: false,
+    uniforms: {
+      top: { value: new THREE.Color(0x7eb6e6) },
+      horizon: { value: new THREE.Color(0xf0c48a) },
+    },
+    vertexShader: 'varying vec3 vP; void main(){ vP = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+    fragmentShader: 'varying vec3 vP; uniform vec3 top; uniform vec3 horizon; void main(){ float h = clamp(vP.y / 40.0 + 0.15, 0.0, 1.0); gl_FragColor = vec4(mix(horizon, top, smoothstep(0.0, 1.0, h)), 1.0); }',
+  }),
+);
+scene.add(sky);
 
-const HUB_LOOK = { fog: 0x2a3124, fogNear: 36, fogFar: 92, hemi: 0xb4b8a4, ground: 0x3a3428, sun: 0xfff0d4, sunI: 2.05 };
+const HUB_LOOK = { fog: 0x9ec4ea, fogNear: 48, fogFar: 130, hemi: 0xfff2d8, ground: 0x8a6a48, sun: 0xfff6df, sunI: 2.7, hemiI: 2.05, key: 0xffb060, keyI: 22, rim: 0xffe0b0, sky: true };
 let save = loadSave() || freshSave();
 let tier = 'high';
 let lampCap = 6;
-let camDist = IS_TOUCH ? 20 : 23;
+let camDist = IS_TOUCH ? 12.5 : 11.2;
 let camSnap = false;
 const look = new THREE.Vector3();
 const keys = {};
@@ -151,8 +170,14 @@ function lookAtTheme(L) {
   scene.fog.far = L.fogFar;
   hemi.color.setHex(L.hemi);
   hemi.groundColor.setHex(L.ground);
+  hemi.intensity = L.hemiI || 1.8;
   sun.color.setHex(L.sun);
   sun.intensity = L.sunI;
+  rim.color.setHex(L.rim || 0xc5e4ff);
+  rim.intensity = effTier() === 'low' ? 0.55 : 1.35;
+  key.color.setHex(L.key || 0xffc56a);
+  key.intensity = effTier() === 'low' ? 10 : (L.keyI || 28);
+  sky.visible = !!L.sky;
   renderer.setClearColor(L.fog, 1);
 }
 function tagLamps(list) {
@@ -785,7 +810,9 @@ function drawLabels() {
       if (a.el) a.el.style.display = 'none';
       continue;
     }
-    const s = project(a.pos, 2.15 * (a.scale || 1));
+    const hurt = a.hp < a.maxHp - 0.5;
+    if (!a.ally && !hurt) { if (a.el) a.el.style.display = 'none'; continue; }
+    const s = project(a.pos, 1.55 * (a.scale || 1));
     if (!a.el) {
       a.el = document.createElement('div');
       a.el.className = 'tag';
@@ -794,13 +821,11 @@ function drawLabels() {
     seen.add(a.el);
     if (!s) { a.el.style.display = 'none'; continue; }
     a.el.style.display = '';
-    const ox = a.ally ? (sim.heroes.indexOf(a) - 1) * 42 : 0;
-    a.el.style.left = (s.x + ox) + 'px';
+    a.el.style.left = s.x + 'px';
     a.el.style.top = s.y + 'px';
     a.el.className = 'tag' + (a.ally ? ' hero' : '') + (a.boss ? ' boss' : '') + (sim.focus === a ? ' focus' : '');
     const pct = Math.max(0, 100 * a.hp / a.maxHp);
-    const showName = !a.ally || a.leader || a.hp < a.maxHp - 0.5;
-    a.el.innerHTML = `${showName ? a.name : ''}<div class="hb"><i style="width:${pct}%"></i></div>`;
+    a.el.innerHTML = `<div class="hb"><i style="width:${pct}%"></i></div>`;
   }
 }
 function drawMap() {
@@ -869,20 +894,21 @@ function updateCamera(dt) {
   const L = combat.leader();
   const focus = L ? L.pos : new THREE.Vector3();
   let yaw = Math.PI / 4;
-  let dist = camDist;
+  sim.zoomPunch = Math.max(0, (sim.zoomPunch || 0) - dt * 3.4);
+  let dist = camDist * (1 - 0.16 * (sim.zoomPunch || 0));
   if (cine) {
     cine.t += dt;
-    yaw += Math.sin(cine.t * 0.7) * 0.55;
-    dist *= 0.78;
+    yaw += Math.sin(cine.t * 0.7) * 0.4;
+    dist *= 0.86;
     if (cine.t > 2.7) endCine();
   }
-  const off = new THREE.Vector3(Math.sin(yaw) * dist, dist * 0.74, Math.cos(yaw) * dist);
+  const off = new THREE.Vector3(Math.sin(yaw) * dist, dist * 0.7, Math.cos(yaw) * dist);
   const dest = focus.clone().add(off);
-  if (camSnap) { camera.position.copy(dest); look.set(focus.x, 1.3, focus.z); camSnap = false; }
+  if (camSnap) { camera.position.copy(dest); look.set(focus.x, 1.1, focus.z); camSnap = false; }
   else {
-    const k = 1 - Math.pow(0.0015, Math.max(0.001, dt));
-    camera.position.lerp(dest, Math.min(1, k));
-    look.lerp(vtmp.set(focus.x, 1.25, focus.z), Math.min(1, k));
+    const k = 1 - Math.pow(0.14, Math.max(0.001, dt));
+    camera.position.lerp(dest, Math.min(1, k * 0.65));
+    look.lerp(vtmp.set(focus.x, 1.05, focus.z), Math.min(1, k * 0.8));
   }
   if (sim.shake > 0) {
     camera.position.x += (Math.random() - 0.5) * sim.shake;
@@ -891,9 +917,12 @@ function updateCamera(dt) {
   }
   camera.lookAt(look);
   if (L) {
-    sun.position.set(L.pos.x + 16, 26, L.pos.z + 10);
+    sun.position.set(L.pos.x + 12, 22, L.pos.z + 8);
     sun.target.position.set(L.pos.x, 0, L.pos.z);
+    rim.position.set(L.pos.x - 10, 8, L.pos.z - 6);
+    key.position.set(L.pos.x + 1.2, 3.4, L.pos.z + 1.2);
     updateLamps(L.pos);
+    if (sky.visible) sky.position.set(L.pos.x, 0, L.pos.z);
   }
   if (sim.focus && !sim.focus.down) {
     focusRing.visible = true;
@@ -957,6 +986,11 @@ function frame(now) {
       f.el.style.opacity = String(1 - Math.max(0, f.t - 0.45) / 0.4);
       if (f.t > 0.9) { f.el.remove(); floats.splice(floats.indexOf(f), 1); }
     }
+    if (hub?.flies) {
+      const on = hub.group.visible && effTier() !== 'low';
+      hub.flies.visible = on;
+      if (on) tickFireflies(hub.flies, now * 0.001);
+    }
     for (const s of hub?.flames || []) {
       const b = s.userData.base || 1;
       const k = 1 + Math.sin(now * 0.01) * 0.08;
@@ -995,7 +1029,7 @@ function bootInput() {
   addEventListener('blur', () => { for (const k in keys) keys[k] = false; });
   renderer.domElement.addEventListener('contextmenu', (e) => e.preventDefault());
   renderer.domElement.addEventListener('wheel', (e) => {
-    camDist = Math.max(18, Math.min(48, camDist + Math.sign(e.deltaY) * 1.4));
+    camDist = Math.max(8.5, Math.min(20, camDist + Math.sign(e.deltaY) * 0.8));
   }, { passive: true });
   renderer.domElement.addEventListener('pointerdown', (e) => {
     if (!started || panel || ending) return;

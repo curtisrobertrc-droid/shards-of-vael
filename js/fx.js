@@ -102,12 +102,13 @@ const COMP = {
     uniform float bloom; uniform float useAo; uniform float grain; uniform float time; varying vec2 vUv;
     void main(){
       vec3 col = texture2D(tDiffuse, vUv).rgb;
-      if (useAo > 0.5) col *= mix(1.0, texture2D(tAo, vUv).r, 0.45);
+      if (useAo > 0.5) col *= mix(1.0, texture2D(tAo, vUv).r, 0.28);
+      col = pow(max(col, 0.0), vec3(0.9));
       float l = dot(col, vec3(0.3, 0.59, 0.11));
-      col *= mix(vec3(0.82, 0.9, 1.02), vec3(1.08, 1.0, 0.9), smoothstep(0.12, 0.75, l));
+      col *= mix(vec3(1.02, 1.0, 0.98), vec3(1.06, 1.01, 0.94), smoothstep(0.15, 0.8, l));
       col += texture2D(tBloom, vUv).rgb * bloom;
-      float v = smoothstep(0.55, 1.25, length((vUv - 0.5) * vec2(1.1, 1.25)));
-      col *= mix(1.0, 0.62, v);
+      float v = smoothstep(0.72, 1.35, length((vUv - 0.5) * vec2(1.05, 1.15)));
+      col *= mix(1.0, 0.86, v);
       float n = fract(sin(dot(vUv * vec2(192.0, 73.0) + time, vec2(12.9898, 78.233))) * 43758.5453);
       col += (n - 0.5) * grain;
       gl_FragColor = vec4(max(col, 0.0), 1.0);

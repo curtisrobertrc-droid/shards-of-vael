@@ -74,11 +74,11 @@ export function buildHub(G) {
   const c = document.createElement('canvas');
   c.width = c.height = 1024;
   const g = c.getContext('2d');
-  g.fillStyle = '#3a4030';
+  g.fillStyle = '#6d7a46';
   g.fillRect(0, 0, 1024, 1024);
   const rnd = (n) => { const x = Math.sin(n * 127.1) * 43758.5; return x - Math.floor(x); };
   for (let i = 0; i < 4000; i++) {
-    g.fillStyle = rnd(i) < 0.5 ? 'rgba(30,36,22,0.35)' : 'rgba(86,78,58,0.22)';
+    g.fillStyle = rnd(i) < 0.5 ? 'rgba(70,90,40,0.28)' : 'rgba(150,130,70,0.22)';
     g.beginPath();
     g.arc(rnd(i + 3) * 1024, rnd(i + 9) * 1024, 3 + rnd(i + 5) * 16, 0, 7);
     g.fill();
@@ -99,14 +99,14 @@ export function buildHub(G) {
   ground.rotation.x = -Math.PI / 2;
   ground.receiveShadow = true;
   group.add(ground);
-  const skirt = new THREE.Mesh(new THREE.CircleGeometry(70, 32), new THREE.MeshStandardMaterial({ color: 0x2a3124, roughness: 1 }));
+  const skirt = new THREE.Mesh(new THREE.CircleGeometry(40, 32), new THREE.MeshStandardMaterial({ color: 0x7a8f52, roughness: 1 }));
   skirt.rotation.x = -Math.PI / 2;
   skirt.position.y = -0.03;
   group.add(skirt);
 
   const fountain = cloneProp(G, 'town/fountain-round', 0, 0, 1.7);
   group.add(fountain);
-  const beacon = new THREE.PointLight(0xff9a40, 28, 18, 1.6);
+  const beacon = new THREE.PointLight(0xffb060, 48, 26, 1.4);
   beacon.position.set(0, 3.2, 0);
   group.add(beacon);
   lamps.push(beacon);
@@ -133,7 +133,7 @@ export function buildHub(G) {
   for (const [x, z] of [[4, 3], [-4, -2], [3, -6], [-3, 5]]) {
     group.add(cloneProp(G, 'town/lantern', x, z, 2));
     addFlame(group, x, 3.2, z, 0.55);
-    const l = new THREE.PointLight(0xffb060, 6, 7, 1.8);
+    const l = new THREE.PointLight(0xffc080, 14, 10, 1.5);
     l.position.set(x, 2.6, z);
     group.add(l);
     lamps.push(l);
@@ -173,7 +173,42 @@ export function buildHub(G) {
   board.rotation.y = 0.5;
   group.add(board);
 
-  return { group, lamps, spots, flames: group.children.filter((o) => o.isSprite) };
+  const flies = addFireflies(group, 36);
+  return { group, lamps, spots, flames: group.children.filter((o) => o.isSprite), flies };
+}
+
+function addFireflies(group, n) {
+  const pos = new Float32Array(n * 3);
+  const base = new Float32Array(n * 3);
+  for (let i = 0; i < n; i++) {
+    base[i * 3] = (Math.random() - 0.5) * 26;
+    base[i * 3 + 1] = 0.5 + Math.random() * 2.4;
+    base[i * 3 + 2] = (Math.random() - 0.5) * 26;
+    pos[i * 3] = base[i * 3];
+    pos[i * 3 + 1] = base[i * 3 + 1];
+    pos[i * 3 + 2] = base[i * 3 + 2];
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  const pts = new THREE.Points(geo, new THREE.PointsMaterial({
+    color: 0xffe7a0, size: 0.16, sizeAttenuation: true, transparent: true, opacity: 0.9,
+    blending: THREE.AdditiveBlending, depthWrite: false,
+  }));
+  pts.userData.base = base;
+  group.add(pts);
+  return pts;
+}
+
+export function tickFireflies(flies, t) {
+  if (!flies) return;
+  const base = flies.userData.base;
+  const arr = flies.geometry.attributes.position.array;
+  for (let i = 0; i < base.length; i += 3) {
+    arr[i] = base[i] + Math.sin(t * 0.7 + i) * 0.35;
+    arr[i + 1] = base[i + 1] + Math.sin(t * 1.6 + i) * 0.18;
+    arr[i + 2] = base[i + 2] + Math.cos(t * 0.6 + i) * 0.35;
+  }
+  flies.geometry.attributes.position.needsUpdate = true;
 }
 
 const THEME_PROPS = {
@@ -203,16 +238,21 @@ export function buildChamber(G, room) {
       (ix * 3 + iz) % 7 === 0 ? details.push({ x, z, s: T, r: (ix % 4) * 1.57 }) : floors.push({ x, z, s: T, r: 0 });
     }
   }
+  const vary = (x, z) => {
+    const n = Math.sin(x * 12.9898 + z * 78.233) * 43758.5453;
+    return n - Math.floor(n);
+  };
   const wallAt = (x, z, sy) => walls.push({ x, z, s: T, sy });
   for (let ix = -1; ix <= cols; ix++) {
-    wallAt(x0 + (ix + 0.5) * T, z0 - T * 0.5, 1.15);
-    wallAt(x0 + (ix + 0.5) * T, z0 + room.d + T * 0.5, 1.15);
+    const x = x0 + (ix + 0.5) * T;
+    wallAt(x, z0 - T * 0.5, 0.7 + vary(x, z0) * 1.35);
+    wallAt(x, z0 + room.d + T * 0.5, 0.7 + vary(x, z0 + 9) * 1.35);
   }
   for (let iz = 0; iz < rows; iz++) {
     const z = z0 + (iz + 0.5) * T;
-    wallAt(x0 - T * 0.5, z, Math.abs(z) < 2.2 ? 0.35 : 1.15);
-    const doorGap = Math.abs(z) < 2.2;
-    wallAt(x0 + room.w + T * 0.5, z, doorGap ? 0.35 : 1.15);
+    const gap = Math.abs(z) < 2.2;
+    wallAt(x0 - T * 0.5, z, gap ? 0.32 : 0.65 + vary(x0, z) * 1.4);
+    wallAt(x0 + room.w + T * 0.5, z, gap ? 0.32 : 0.65 + vary(x0 + 3, z) * 1.4);
   }
   stamp(G, 'dun/floor', floors, group, false);
   stamp(G, 'dun/floor-detail', details, group, false);
@@ -228,23 +268,60 @@ export function buildChamber(G, room) {
 
   const props = THEME_PROPS[room.theme] || THEME_PROPS.crypt;
   const decor = [];
-  const spots = [
-    [x0 + 2.2, z0 + 2.2], [x0 + room.w - 2.2, z0 + 2.2],
-    [x0 + 2.2, z0 + room.d - 2.2], [x0 + room.w - 2.2, z0 + room.d - 2.2],
-    [x0 + room.w * 0.5, z0 + 2], [x0 + room.w * 0.5, z0 + room.d - 2],
+  const edge = [
+    [2.4, 2.4], [room.w - 2.4, 2.4], [2.4, room.d - 2.4], [room.w - 2.4, room.d - 2.4],
+    [room.w * 0.5, 2.1], [room.w * 0.5, room.d - 2.1], [3.2, room.d * 0.5], [room.w - 3.2, room.d * 0.5],
   ];
-  spots.forEach(([x, z], i) => {
-    decor.push({ path: props[i % props.length], x, z, s: props[i % props.length].includes('candle') ? 1.7 : 1.3, r: i });
+  edge.forEach(([dx, dz], i) => {
+    const path = props[i % props.length];
+    decor.push({ path, x: x0 + dx, z: z0 + dz, s: path.includes('candle') ? 1.8 : path.includes('column') ? 1.6 : 1.25, r: i * 0.7 });
   });
+  if (G['town/banner-red']) {
+    decor.push({ path: 'town/banner-red', x: x0 + 3.4, z: z0 + room.d * 0.35, s: 1.5, r: 0.4 });
+    decor.push({ path: 'town/banner-red', x: x0 + room.w - 3.4, z: z0 + room.d * 0.65, s: 1.5, r: -0.6 });
+  }
   const by = {};
   for (const d of decor) (by[d.path] ||= []).push(d);
   for (const k in by) stamp(G, k, by[k], group, true);
 
+  const wash = new THREE.Mesh(
+    new THREE.PlaneGeometry(room.w - 1.2, room.d - 1.2),
+    new THREE.MeshBasicMaterial({ color: theme.lamp, transparent: true, opacity: 0.16, depthWrite: false }),
+  );
+  wash.rotation.x = -Math.PI / 2;
+  wash.position.set(x0 + room.w / 2, 0.045, 0);
+  group.add(wash);
+  for (let i = 0; i < 5; i++) {
+    const dx = 3 + ((i * 37) % Math.max(4, Math.floor(room.w - 6)));
+    const dz = 2.5 + ((i * 19) % Math.max(3, Math.floor(room.d - 5)));
+    if (Math.abs((z0 + dz)) < 1.6 && dx > room.w * 0.3 && dx < room.w * 0.7) continue;
+    const decal = new THREE.Mesh(
+      new THREE.CircleGeometry(0.55 + (i % 3) * 0.25, 10),
+      new THREE.MeshBasicMaterial({ color: i % 2 ? 0x2a241c : theme.lamp, transparent: true, opacity: i % 2 ? 0.35 : 0.22, depthWrite: false }),
+    );
+    decal.rotation.x = -Math.PI / 2;
+    decal.position.set(x0 + dx, 0.05, z0 + dz);
+    group.add(decal);
+  }
+  const crystalAt = [[x0 + 3.1, z0 + 3.1], [x0 + room.w - 3.2, z0 + room.d - 3], [x0 + room.w * 0.62, z0 + 2.6]];
+  crystalAt.forEach(([x, z], i) => {
+    const geo = new THREE.OctahedronGeometry(0.22 + (i === 2 ? 0.1 : 0), 0);
+    const mat = new THREE.MeshStandardMaterial({ color: theme.lamp, emissive: new THREE.Color(theme.lamp), emissiveIntensity: 1.1, roughness: 0.25 });
+    const gem = new THREE.Mesh(geo, mat);
+    gem.position.set(x, 0.48, z);
+    gem.rotation.y = i;
+    group.add(gem);
+    const gl = new THREE.PointLight(theme.lamp, 11, 6.5, 1.8);
+    gl.position.set(x, 1.05, z);
+    group.add(gl);
+    lamps.push(gl);
+  });
+
   const lampPos = [[x0 + 3, 0], [x0 + room.w - 3, 0]];
   if (room.kind === 'boss' || room.kind === 'rest') lampPos.push([x0 + room.w * 0.55, 0]);
   for (const [x, z] of lampPos) {
-    addFlame(group, x, 1.15, z, room.kind === 'boss' ? 1.3 : 0.85, theme.lamp);
-    const l = new THREE.PointLight(theme.lamp, room.kind === 'boss' ? 18 : 9, 11, 1.6);
+    addFlame(group, x, 1.15, z, room.kind === 'boss' ? 1.5 : 1.05, theme.lamp);
+    const l = new THREE.PointLight(theme.lamp, room.kind === 'boss' ? 28 : 16, 14, 1.4);
     l.position.set(x, 2.2, z);
     group.add(l);
     lamps.push(l);
