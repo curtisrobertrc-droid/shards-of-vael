@@ -134,12 +134,86 @@ export function createCombat(scene, G, SkeletonUtils) {
   }
   function addCape(holder, color, wide) {
     const cloth = new THREE.MeshStandardMaterial({ color, roughness: 0.8, side: THREE.DoubleSide, emissive: new THREE.Color(color), emissiveIntensity: 0.18 });
+    cloth.userData.baseColor = color;
     const cape = new THREE.Mesh(new THREE.PlaneGeometry(wide, 0.78), cloth);
     cape.position.set(0, 0.82, -0.22);
+    cape.userData.kind = 'cape';
     holder.add(cape);
     const band = new THREE.Mesh(new THREE.BoxGeometry(wide * 0.95, 0.1, 0.14), cloth);
     band.position.set(0, 1.18, 0.02);
+    band.userData.kind = 'cape';
     holder.add(band);
+  }
+
+  const crestCache = {};
+  function crestTex(style) {
+    const key = style || 'mill';
+    if (crestCache[key]) return crestCache[key];
+    const c = document.createElement('canvas');
+    c.width = c.height = 64;
+    const g = c.getContext('2d');
+    g.clearRect(0, 0, 64, 64);
+    g.strokeStyle = '#e2c27a';
+    g.fillStyle = '#e2c27a';
+    g.lineWidth = 4;
+    if (key === 'four') {
+      [[20, 20], [44, 20], [20, 44], [44, 44]].forEach(([x, y]) => {
+        g.save(); g.translate(x, y); g.rotate(Math.PI / 4); g.fillRect(-7, -7, 14, 14); g.restore();
+      });
+    } else if (key === 'thorn' || key === 'saint') {
+      g.beginPath();
+      [0, 1, 2, 3, 4].forEach((i) => {
+        const a = -Math.PI / 2 + i * Math.PI * 2 / 5;
+        const r = i % 2 ? 12 : 26;
+        const x = 32 + Math.cos(a) * r;
+        const y = 34 + Math.sin(a) * r;
+        if (i) g.lineTo(x, y); else g.moveTo(x, y);
+      });
+      g.closePath(); g.fill();
+    } else if (key === 'lantern') {
+      g.strokeRect(22, 16, 20, 28); g.beginPath(); g.moveTo(32, 16); g.lineTo(32, 44); g.stroke();
+    } else if (key === 'dawn' || key === 'crown') {
+      g.beginPath(); g.moveTo(12, 44); g.lineTo(20, 22); g.lineTo(32, 36); g.lineTo(44, 16); g.lineTo(52, 36); g.lineTo(32, 28); g.closePath(); g.stroke();
+    } else {
+      g.beginPath(); g.arc(32, 32, 16, 0, Math.PI * 2); g.stroke();
+      g.beginPath(); g.moveTo(32, 32); g.lineTo(32, 14); g.moveTo(32, 32); g.lineTo(46, 40); g.moveTo(32, 32); g.lineTo(18, 40); g.stroke();
+    }
+    const tex = new THREE.CanvasTexture(c);
+    crestCache[key] = tex;
+    return tex;
+  }
+
+  function styleNow() {
+    try { return typeof sim.styleOf === 'function' ? sim.styleOf() : null; } catch (e) { return null; }
+  }
+
+  function applyStyle(h) {
+    if (!h || !h.char) return;
+    const look = styleNow();
+    h._style = look;
+    h.char.obj.traverse((o) => {
+      if (!o.isMesh || !o.material || !o.material.color) return;
+      if (!o.userData.baseColor) o.userData.baseColor = o.material.color.clone();
+      if (look && look.tint != null) o.material.color.copy(o.userData.baseColor).lerp(new THREE.Color(look.tint), 0.58);
+      else o.material.color.copy(o.userData.baseColor);
+    });
+    h.char.holder.traverse((o) => {
+      if (!o.isMesh || o.userData.kind !== 'cape' || !o.material) return;
+      const base = o.material.userData.baseColor;
+      const next = look && look.cape != null ? look.cape : base;
+      if (next == null) return;
+      o.material.color.setHex(next);
+      if (o.material.emissive) o.material.emissive.setHex(next);
+    });
+    const old = h.char.holder.getObjectByName('style-crest');
+    if (old) { h.char.holder.remove(old); if (old.material) old.material.dispose(); }
+    if (look && look.crestStyle) {
+      const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: crestTex(look.crestStyle), transparent: true, depthWrite: false }));
+      sp.name = 'style-crest';
+      sp.position.set(0, 1.72, 0.08);
+      sp.scale.set(0.46, 0.46, 1);
+      h.char.holder.add(sp);
+    }
   }
 
   function addEyes(holder, color, y, s) {
@@ -462,6 +536,7 @@ export function createCombat(scene, G, SkeletonUtils) {
     };
     c.holder.scale.setScalar(1);
     sim.heroes.push(h);
+    applyStyle(h);
     return h;
   }
 
@@ -960,6 +1035,13 @@ export function createCombat(scene, G, SkeletonUtils) {
     if (a.ghost && !a.down) a.pos.y = 0.25 + Math.sin(sim.t * 2 + a.pos.x) * 0.12;
     else if (!a.down) a.pos.y = 0;
     c.holder.position.set(a.pos.x, a.down && !a.ally ? c.holder.position.y : a.pos.y || 0, a.pos.z);
+    if (a.ally && !a.down && a._style && a._style.trailColor != null && (a.moving || a.atkT > 0.12)) {
+      a._trailCd = (a._trailCd || 0) - dt;
+      if (a._trailCd <= 0) {
+        a._trailCd = 0.08;
+        burst({ x: a.pos.x, y: 0.85, z: a.pos.z }, a._style.trailColor, 4, { life: 0.34, speed: 0.7, up: 0.45, grav: 1.5, soft: true });
+      }
+    }
     if (!a.down) {
       let dr = a.facing - c.holder.rotation.y;
       dr = Math.atan2(Math.sin(dr), Math.cos(dr));
@@ -1058,6 +1140,7 @@ export function createCombat(scene, G, SkeletonUtils) {
     sim,
     leader,
     spawnParty,
+    refreshLooks() { for (const h of sim.heroes) applyStyle(h); },
     clearFoes,
     clearHeroes,
     spawnPack,

@@ -20,7 +20,7 @@ Extra props from **Poly Pizza** (https://poly.pizza), all CC0 1.0 (simplified an
 - Gallows (`assets/pp/gallows.glb`): **iPoly3D** — https://poly.pizza/m/9CwQ8V3hdd
 - Skull, damaged gravestone, fence pillar (`assets/pp/skull.glb`, `grave-damaged.glb`, `fence-pillar.glb`): **Kay Lousberg** — https://poly.pizza/m/7clFQGz5jH, https://poly.pizza/m/KWtVNrHXVR, https://poly.pizza/m/8RXyLygEeF
 
-Crows, flames, sparks and the colour grade are made in code.
+Crows, flames, sparks, the colour grade, and the Style shop cloth, crests, frames and trails are made in code. No extra art packs.
 
 ## Fonts (SIL Open Font Licence 1.1)
 - **Cinzel** by Natanael Gama (headings) — `fonts/OFL-Cinzel.txt`

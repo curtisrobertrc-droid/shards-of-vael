@@ -10,6 +10,8 @@ import {
   SHARD_KEY, RARITY, LEVEL_CAP, levelCost, walletValue, spendShards, heroStats,
   londonDate, hashSeed, makeRooms, vaultScore, BARKS, SLOTS,
 } from './data.js';
+import * as Shop from './shop.js';
+import * as Style from './styleui.js';
 
 const SAVE_KEY = 'vael_vault_v1';
 const IS_TOUCH = (matchMedia && matchMedia('(pointer: coarse)').matches) || navigator.maxTouchPoints > 0;
@@ -437,8 +439,15 @@ function beginFail() {
   setTimeout(() => showEnd(vaultScore(run)), 1000);
 }
 function showEnd(score) {
+  if (run && !run._earned) {
+    try { run._earned = Shop.settleRun(run, score); } catch (e) { run._earned = { gleams: 0, xp: 0 }; }
+  }
   const win = ending === 'win';
   const shards = walletValue(save.shards);
+  const earned = (run && run._earned) || { gleams: 0, xp: 0 };
+  const earn = (earned.gleams || earned.xp)
+    ? `<p>Earned ${Shop.fmt(earned.gleams)} Gleams and ${earned.xp | 0} season XP. Cosmetic only.</p>`
+    : '';
   $('overlay').classList.remove('hidden');
   $('overlay').innerHTML = `<div class="tbox">
     <div class="eyebrow">${win ? (run.mode === 'daily' ? 'Daily vault sealed' : 'The squad still stands') : 'The beacon goes dark'}</div>
@@ -446,6 +455,7 @@ function showEnd(score) {
     <div class="score">${score}</div>
     <p>${win ? 'Greenhollow keeps the light a little longer.' : 'The vault keeps what you could not carry. A retreat saves half the shards in your hands.'}</p>
     <p>Chambers ${run.chambers} · bosses ${run.bosses} · ${Math.floor(run.ms / 1000)}s<br>Purse now ${shards} shards.</p>
+    ${earn}
     <div id="boardnote" class="warn"></div>
     <div class="btnrow">
       ${win ? '<button class="pbtn go" id="end-again">Run the vault again</button>' : '<button class="pbtn go" id="end-retry">Retry</button>'}
@@ -500,6 +510,8 @@ function showPause() {
       <button class="pbtn" id="p-mute">${s.mute ? 'Unmute' : 'Mute'}</button>
       <button class="pbtn" id="p-q">Graphics: ${s.quality}</button>
       <button class="pbtn go" id="p-go">Resume</button>
+      <button class="pbtn" id="p-style">Style shop</button>
+      <button class="pbtn" id="p-season">Season</button>
       <button class="pbtn" id="p-out">Abandon (keep half)</button>
     </div>
     <div class="info">${howText()}</div>
@@ -515,6 +527,8 @@ function showPause() {
     showPause();
   };
   $('p-go').onclick = () => { $('overlay').classList.add('hidden'); if (!cine) sim.hold = false; };
+  $('p-style').onclick = () => openAtelier('shop');
+  $('p-season').onclick = () => openAtelier('season');
   $('p-out').onclick = () => { bank(0.5); fade(enterHub); };
   ads('stop');
 }
@@ -528,7 +542,8 @@ function creditsText() {
   return `<p><b>Shards of Vael</b> is an original world by Rob, his son and the people of Greenhollow. No names or places are taken from any other game.</p>
   <p>3D models and sound effects: <b>Kenney</b> (kenney.nl), CC0. Kits used: Mini Characters, Mini Dungeon, Fantasy Town, Graveyard, Nature, Survival.</p>
   <p>Music, CC0: Ruhinre “Whispers in the Fog”, RandomMind “Lament for a Warrior’s Soul”, congusbongus “Ancient caverns”.</p>
-  <p>Fonts: Cinzel (Natanael Gama) and EB Garamond (Georg Duffner, Octavio Pardo), SIL Open Font Licence. Engine: three.js, MIT.</p>`;
+  <p>Fonts: Cinzel (Natanael Gama) and EB Garamond (Georg Duffner, Octavio Pardo), SIL Open Font Licence. Engine: three.js, MIT.</p>
+  <p>The Style shop, season cloth, crests, frames and weapon trails are drawn in the game. Gleams are earned by playing. They are not for sale.</p>`;
 }
 
 function openPanel(title, html) {
@@ -715,7 +730,10 @@ function interact() {
 
 function drawHUD() {
   const L = combat.leader();
-  $('party').innerHTML = sim.heroes.map((h) => `<div class="pf ${h.leader ? 'lead' : ''} ${h.down ? 'down' : ''}"><div class="pn">${h.name} <i>${h.role}</i></div><div class="bar"><div style="width:${Math.max(0, 100 * h.hp / h.maxHp)}%"></div></div></div>`).join('');
+  const look = sim.heroes[0] && sim.heroes[0]._style;
+  const frameCls = look && look.frameStyle ? (' frame-' + look.frameStyle) : '';
+  const crest = look && look.crestStyle ? '<i class="pcrest"></i>' : '';
+  $('party').innerHTML = sim.heroes.map((h) => `<div class="pf${frameCls} ${h.leader ? 'lead' : ''} ${h.down ? 'down' : ''}"><div class="pn">${crest}${h.name} <i>${h.role}</i></div><div class="bar"><div style="width:${Math.max(0, 100 * h.hp / h.maxHp)}%"></div></div></div>`).join('');
   const purse = sim.mode === 'run' && run
     ? `<div class="ash">${run.shards.ash} ash</div><div class="bright">${run.shards.bright} bright</div><div class="lantern">${run.shards.lantern} lantern</div>`
     : `<div class="ash">${save.shards.ash} ash</div><div class="bright">${save.shards.bright} bright</div><div class="lantern">${save.shards.lantern} lantern</div>`;
@@ -1085,6 +1103,8 @@ function showHubMenu() {
     <div class="btnrow">
       <button class="pbtn" id="p-mute">${s.mute ? 'Unmute' : 'Mute'}</button>
       <button class="pbtn" id="p-q">Graphics: ${s.quality}</button>
+      <button class="pbtn" id="p-style">Style shop</button>
+      <button class="pbtn" id="p-season">Season</button>
       <button class="pbtn go" id="p-go">Close</button>
     </div></div>`;
   $('vol').oninput = (e) => { save.settings.volume = e.target.value / 100; audioSettings(save.settings); writeSave(); };
@@ -1097,6 +1117,24 @@ function showHubMenu() {
     showHubMenu();
   };
   $('p-go').onclick = () => { $('overlay').classList.add('hidden'); sim.hold = false; };
+  $('p-style').onclick = () => openAtelier('shop');
+  $('p-season').onclick = () => openAtelier('season');
+}
+function paintPurse() {
+  const el = $('menupurse');
+  if (el) el.textContent = Style.purseLine();
+}
+function openAtelier(which) {
+  if (sim) sim.hold = true;
+  Style.open(which);
+}
+function closeAtelier() {
+  paintPurse();
+  if (combat) combat.refreshLooks();
+  const titleOn = !$('title').classList.contains('hidden');
+  const introOn = !$('intro').classList.contains('hidden');
+  if (titleOn || introOn || !sim) return;
+  if (!panel && $('overlay').classList.contains('hidden') && !ending && !cine) sim.hold = false;
 }
 
 function showIntro(done) {
@@ -1116,6 +1154,18 @@ function showIntro(done) {
 function bootUI() {
   $('howto').innerHTML = howText();
   $('credits').innerHTML = creditsText();
+  Style.mount({
+    onChange() { paintPurse(); if (combat) combat.refreshLooks(); },
+    onClose: closeAtelier,
+  });
+  Shop.installFourfoldListener(window, null, () => {
+    paintPurse();
+    if (combat) combat.refreshLooks();
+    Style.refresh();
+  });
+  paintPurse();
+  $('btn-style').onclick = () => { unlock(); openAtelier('shop'); };
+  $('btn-season').onclick = () => { unlock(); openAtelier('season'); };
   $('btn-how').onclick = () => { $('howto').classList.toggle('hidden'); $('credits').classList.add('hidden'); };
   $('btn-credits').onclick = () => { $('credits').classList.toggle('hidden'); $('howto').classList.add('hidden'); };
   $('btn-new').onclick = () => {
@@ -1129,6 +1179,8 @@ function bootUI() {
     unlock();
     $('title').classList.add('hidden');
     save = loadSave() || freshSave();
+    try { Shop.migrateFromVault(save); } catch (e) { /* cosmetic purse only */ }
+    paintPurse();
     if (!save.intro) showIntro(() => fade(enterHub));
     else fade(enterHub);
   };
@@ -1143,6 +1195,7 @@ async function boot() {
     $('loadnote').textContent = 'Lighting the vault…';
     combat = createCombat(scene, G, loaded.SkeletonUtils);
     sim = combat.sim;
+    sim.styleOf = () => Shop.present();
     hub = buildHub(G);
     scene.add(hub.group);
     $('loadfill').style.width = '88%';
@@ -1154,8 +1207,12 @@ async function boot() {
     board.loadWords().then(() => { if (!nick) { nick = nicknameFromLists(board.lists(), ''); writeNick(nick); } });
     $('loadbar').classList.add('hidden');
     $('tbuttons').classList.remove('hidden');
+    try { Shop.migrateFromVault(save); } catch (e) { /* leaves the vault save untouched */ }
     if (loadSave()) $('btn-continue').classList.remove('hidden');
     bootUI();
+    const hash = location.hash || '';
+    if (hash.indexOf('season') >= 0) openAtelier('season');
+    else if (hash.indexOf('shop') >= 0) openAtelier('shop');
     bootInput();
     started = true;
     window.VAEL = {

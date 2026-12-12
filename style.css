@@ -108,3 +108,127 @@ body.touch #bossbar .bt{display:none}
   .story p{font-size:18px}
   #objective{font-size:13px}
 }
+
+.atelier{position:fixed;inset:0;z-index:11;display:flex;flex-direction:column;gap:8px;padding:12px 14px calc(10px + env(safe-area-inset-bottom));background:radial-gradient(ellipse at 50% 0%,rgba(90,36,16,.38),transparent 46%),linear-gradient(#16110e,#070605);color:#e6dcc8;font-family:"EB Garamond",Georgia,serif}
+.atelier.hidden{display:none!important}
+.at-bar{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;border-bottom:1px solid #3a2e22;padding-bottom:6px;flex:0 0 auto}
+.at-foot{flex:0 0 auto}
+.at-title{margin:0;font-family:"Cinzel","EB Garamond",serif;font-weight:700;font-size:32px;line-height:1.05;color:#e2c27a}
+.at-purse{text-align:right;min-width:108px}
+.at-purse span{display:block;font-family:"Cinzel",serif;font-size:12px;letter-spacing:1px;color:#b7a88a}
+.at-purse b{font-family:"EB Garamond",Georgia,serif;font-size:32px;font-weight:700;line-height:1;color:#f0d090;font-variant-numeric:tabular-nums}
+.at-layout{flex:1;min-height:0;display:flex;gap:12px}
+.at-stage{width:300px;flex:0 0 300px;display:flex;flex-direction:column;gap:6px;min-height:0}
+.at-kicker{margin:0;font-family:"Cinzel",serif;font-size:12px;letter-spacing:1px;color:#b7a88a}
+.squad{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;background:linear-gradient(#1c1612,#100c0a);border:1px solid #6a5032;padding:6px 4px 2px;min-height:148px}
+.guard{margin:0;display:flex;flex-direction:column;align-items:center;min-width:0}
+.gbody{position:relative;width:100%}
+.guard svg{width:100%;height:108px;display:block}
+.guard figcaption{font-family:"EB Garamond",Georgia,serif;font-size:14px;line-height:1.15;color:#f3ead7;text-align:center}
+.gcrest{position:absolute;left:50%;top:54%;width:18px;height:18px;transform:translate(-50%,-50%);pointer-events:none}
+.gcrest svg{width:18px;height:18px}
+.gcrest:empty{display:none}
+.at-blurb{margin:0;font-size:15px;line-height:1.3;color:#e6dcc8;min-height:2.6em}
+.fourfold{display:flex;gap:8px;align-items:center;text-align:left;width:100%;padding:8px;background:#140e0c;border:1px solid #6a5032;color:#e6dcc8;font-family:"EB Garamond",Georgia,serif}
+.fourfold.locked{border-style:dashed}
+.fourfold.worn{border-color:#e2c27a;box-shadow:inset 0 0 0 1px #e2c27a}
+.ff-mark{flex:0 0 36px}
+.ff-copy{min-width:0}
+.ff-copy b{display:block;font-family:"Cinzel","EB Garamond",serif;font-size:15px;font-weight:700;color:#e2c27a}
+.ff-copy i{display:block;font-style:normal;font-size:13px;color:#f0d090}
+.ff-copy em{display:block;font-style:italic;font-size:14px;line-height:1.25;color:#d5c8b2}
+.at-main{flex:1;min-width:0;min-height:0;display:flex;flex-direction:column;gap:6px}
+.at-tabs{display:flex;flex-wrap:wrap;gap:6px}
+.at-tabs button{flex:1 1 76px;min-height:36px;padding:4px 8px;background:#241810;border:1px solid #6a5032;color:#f3ead7;font-family:"EB Garamond",Georgia,serif;font-size:16px}
+.at-tabs button.on{border-color:#e2c27a;color:#f0d090;background:#3a2414}
+.at-note{margin:0;font-size:15px;line-height:1.3;color:#f3ead7;min-height:1.3em}
+.at-grid{flex:1;min-height:0;overflow:auto;display:grid;grid-template-columns:1fr 1fr;gap:8px;align-content:start;padding-right:2px}
+.atelier[data-fill="1"] .at-grid{grid-template-rows:1fr 1fr;align-content:stretch}
+.scard{display:grid;grid-template-columns:72px 1fr;grid-template-areas:"sw name" "sw meta" "sw price" "sw act";gap:1px 10px;padding:8px 10px;background:linear-gradient(#1c1612,#100c0a);border:1px solid #5a4630;border-top:4px solid var(--rar,#d9d0c0);min-height:148px;text-align:left}
+.atelier[data-fill="1"] .scard{min-height:100%}
+.scard.on{border-color:#e2c27a;box-shadow:inset 0 0 0 1px #e2c27a}
+.scard .swatch{grid-area:sw;align-self:center}
+.scard .swatch svg{display:block;width:64px;height:64px}
+.scard h2{grid-area:name;margin:0;font-family:"EB Garamond",Georgia,serif;font-size:20px;font-weight:700;line-height:1.15;color:#f3ead7}
+.smeta{grid-area:meta;margin:0;font-size:14px;line-height:1.2}
+.sblurb{display:none;margin:0;font-size:15px;line-height:1.25;color:#d5c8b2}
+.sprice{grid-area:price;display:flex;flex-wrap:wrap;align-items:baseline;gap:6px;margin-top:2px}
+.sprice s{font-family:"EB Garamond",Georgia,serif;font-size:16px;color:#b7a88a;text-decoration:line-through;font-variant-numeric:tabular-nums}
+.sprice b{font-family:"EB Garamond",Georgia,serif;font-size:22px;font-weight:700;color:#f0d090;font-variant-numeric:tabular-nums}
+.sprice em{font-style:normal;font-family:"EB Garamond",Georgia,serif;font-size:14px;line-height:1;color:#1a1008;background:#e2c27a;padding:2px 5px}
+.sprice .unit{font-size:14px;color:#b7a88a}
+.scard button{grid-area:act;justify-self:start;min-height:32px;padding:2px 10px;background:#3a2414;border:1px solid #c6a15a;color:#f3ead7;font-family:"EB Garamond",Georgia,serif;font-size:16px}
+.at-empty{grid-column:1 / -1;margin:8px;font-size:16px}
+.at-foot{display:flex;gap:8px;justify-content:space-between}
+.at-foot button{min-width:140px;min-height:40px;padding:6px 14px;background:linear-gradient(#2a2018,#140e0c);border:1px solid #6a5032;color:#f3ead7;font-family:"Cinzel","EB Garamond",serif;font-size:16px}
+#at-switch{border-color:#c6a15a;color:#f0d090}
+.shead{grid-column:1 / -1;display:flex;flex-direction:column;gap:6px}
+.smonth{margin:0;font-family:"Cinzel","EB Garamond",serif;font-size:18px;color:#f0d090}
+.sbar{height:14px;background:#140c0a;border:1px solid #6a5032}
+.sbar i{display:block;height:100%;width:0;background:linear-gradient(#f0d090,#8a5a18)}
+.sprog,.shelp{margin:0;font-size:16px;color:#f3ead7}
+.sbanner{background:#24160e;border:1px solid #e2c27a;padding:8px 10px}
+.sbanner b{font-family:"Cinzel",serif;color:#f0d090;font-size:16px}
+.sbanner p{margin:4px 0 8px;font-size:16px}
+.sbanner button,.claimall{min-height:34px;padding:4px 12px;background:#3a2414;border:1px solid #c6a15a;color:#f3ead7;font-family:"EB Garamond",Georgia,serif;font-size:16px}
+.claimall{justify-self:start}
+.tlist{grid-column:1 / -1;display:flex;flex-direction:column;gap:6px}
+.tier{display:grid;grid-template-columns:36px 52px 1fr auto;gap:8px;align-items:center;min-height:64px;padding:6px 8px;background:#120e0c;border:1px solid #3a2e22}
+.tier.current{border-color:#c6a15a;background:#1c140e}
+.tier.can{border-color:#e2c27a;box-shadow:inset 0 0 0 1px rgba(226,194,122,.35)}
+.tier .tn{font-family:"EB Garamond",Georgia,serif;font-size:18px;font-variant-numeric:tabular-nums;color:#f3ead7}
+.tier .swatch svg{width:48px;height:48px;display:block}
+.tname{min-width:0}
+.tname b{display:block;font-family:"EB Garamond",Georgia,serif;font-size:18px;font-weight:700;color:#f3ead7;line-height:1.15}
+.tname small{display:block;font-size:14px;color:#b7a88a}
+.tier button{min-height:36px;min-width:88px;padding:4px 10px;background:#5a3414;border:1px solid #e2c27a;color:#f3ead7;font-family:"EB Garamond",Georgia,serif;font-size:16px}
+.tier .kept,.tier .need{font-family:"EB Garamond",Georgia,serif;font-size:16px;color:#f0d090;font-variant-numeric:tabular-nums}
+.tier.locked .need{color:#b7a88a}
+.pf.frame-arch{border-radius:10px 10px 2px 2px;box-shadow:0 0 0 1px #e2c27a}
+.pf.frame-iron{border-style:double;border-width:3px}
+.pf.frame-filigree{border-style:dashed}
+.pf.frame-ring,.pf.frame-well{border-radius:14px}
+.pf.frame-thorn,.pf.frame-points{clip-path:polygon(8% 0,92% 0,100% 18%,100% 82%,92% 100%,8% 100%,0 82%,0 18%)}
+.pf.frame-bell{border-radius:16px 16px 2px 2px}
+.pf.frame-reliquary{border-width:3px;border-color:#e2c27a}
+.pcrest{display:inline-block;width:12px;height:12px;margin-right:4px;vertical-align:-1px;background:#e2c27a;transform:rotate(45deg)}
+.menupurse{font-family:"EB Garamond",Georgia,serif;font-size:16px;color:#f0d090;margin:0 0 8px}
+@media (max-width:800px){
+  .atelier{padding:8px;gap:4px;overflow:hidden}
+  .at-title{font-size:22px}
+  .at-purse b{font-size:22px}
+  .at-layout{flex-direction:column;gap:4px}
+  .at-stage{width:100%;flex:0 0 auto;gap:3px}
+  .squad{min-height:0;padding:2px 2px 0}
+  .guard svg{height:62px}
+  .guard figcaption{font-size:13px}
+  .gcrest{width:14px;height:14px;top:52%}
+  .gcrest svg{width:14px;height:14px}
+  .at-blurb{min-height:0;font-size:13px;line-height:1.25}
+  .fourfold{padding:5px 6px}
+  .ff-mark{flex-basis:28px}
+  .ff-copy b{font-size:14px}
+  .ff-copy em{font-size:13px}
+  .at-tabs{flex-wrap:nowrap;gap:4px}
+  .at-tabs button{flex:1 1 0;font-size:14px;min-height:32px;padding:2px 0;white-space:nowrap}
+  .at-note{font-size:13px;line-height:1.25}
+  .at-grid{gap:6px}
+  .atelier[data-fill="1"] .at-grid{grid-template-rows:none;overflow:auto}
+  .scard{grid-template-columns:44px 1fr;min-height:0;padding:6px 6px 7px;gap:0 6px}
+  .scard .swatch svg{width:40px;height:40px}
+  .scard h2{font-size:16px}
+  .smeta{font-size:13px}
+  .sprice{display:block}
+  .sprice s,.sprice b{font-size:15px;margin-right:6px}
+  .sprice em{font-size:12px}
+  .scard button{font-size:15px;min-height:28px;padding:1px 8px}
+  .at-foot button{min-width:0;flex:1;min-height:36px;font-size:15px}
+  .atelier[data-view="season"] .at-stage{display:none}
+  .tier{grid-template-columns:28px 44px 1fr auto;gap:6px}
+  .tname b{font-size:16px}
+}
+@media (min-width:801px){
+  .atelier[data-view="season"] .fourfold{display:none}
+  .scard{grid-template-areas:"sw name" "sw meta" "sw blurb" "sw price" "sw act"}
+  .sblurb{display:block;grid-area:blurb}
+}

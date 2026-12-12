@@ -40,6 +40,12 @@ To publish only the slim set, set the Pages directory to `dist/pages` after the 
 
 ## Checks before you upload
 
+```bash
+node tools/shop-check.mjs
+```
+
+That checks Gleam earning, the London featured row, legendary placement, season tiers and the month roll, old-save migration, and the Fourfold flag.
+
 - Unzip each zip and confirm `index.html` is at the top, not inside a folder.
 - The itch zip must not contain `js/y8.js`.
 - The Y8 zip must contain `js/y8.js`, and `index.html` must load it.
