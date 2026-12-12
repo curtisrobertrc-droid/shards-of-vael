@@ -1,6 +1,8 @@
 # Credits
 
-**Shards of Vael** is an original game world by Rob, his son and Grok Bot. No names, story, art or music from any other game are used.
+**Shards of Vael: Vault Runners** is an original game world by Rob, his son and Grok Bot. No names, story, art or music from any other game are used. The playable game is a squad run through the vault under Greenhollow. The earlier open-vale test build’s places (the beacon, Millbrook, Thornwood, the Old Graveyard, Bramble Shrine, the Mill of Ashes) are the setting.
+
+The music in the game is a short loop cut from each full track below, so the download stays small. The full files are still in `audio/`.
 
 ## 3D models (CC0 / public domain)
 All 3D models are by **Kenney** — https://www.kenney.nl — released under Creative Commons Zero (CC0):
@@ -18,7 +20,7 @@ Extra props from **Poly Pizza** (https://poly.pizza), all CC0 1.0 (simplified an
 - Gallows (`assets/pp/gallows.glb`): **iPoly3D** — https://poly.pizza/m/9CwQ8V3hdd
 - Skull, damaged gravestone, fence pillar (`assets/pp/skull.glb`, `grave-damaged.glb`, `fence-pillar.glb`): **Kay Lousberg** — https://poly.pizza/m/7clFQGz5jH, https://poly.pizza/m/KWtVNrHXVR, https://poly.pizza/m/8RXyLygEeF
 
-Crows, flames, sparks and the colour grade are made in code.
+Crows, flames, sparks, the colour grade, and the Style shop cloth, crests, frames and trails are made in code. No extra art packs.
 
 ## Fonts (SIL Open Font Licence 1.1)
 - **Cinzel** by Natanael Gama (headings) — `fonts/OFL-Cinzel.txt`

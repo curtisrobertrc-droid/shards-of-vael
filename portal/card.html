@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Shards of Vael card</title>
+<style>
+@font-face{font-family:Cinzel;src:url(../fonts/Cinzel.woff2) format("woff2");font-weight:400 900}
+*{box-sizing:border-box;margin:0}
+html,body{height:100%;background:#070605}
+body{font-family:Cinzel,Georgia,serif;color:#f3ead7;overflow:hidden;
+  background:#070605 url(screenshot-hub.jpg) center 40%/cover no-repeat}
+.veil{position:fixed;inset:0;background:linear-gradient(180deg,rgba(0,0,0,.25),rgba(0,0,0,.55) 70%,rgba(0,0,0,.82))}
+.wrap{position:relative;z-index:1;height:100%;display:flex;flex-direction:column;justify-content:flex-end;padding:6% 7% 7%}
+.eye{letter-spacing:.35em;text-transform:uppercase;color:#d7c7a2;font-size:clamp(10px,2.1vw,18px)}
+h1{font-weight:700;font-size:clamp(28px,7vw,84px);letter-spacing:.04em;color:#e7c56a;text-shadow:0 0 24px rgba(140,20,10,.85),0 3px 0 #1a0a04;line-height:.95}
+.sub{letter-spacing:.42em;text-transform:uppercase;color:#f0e6d4;font-size:clamp(11px,2.2vw,22px);margin-top:.4em}
+.fine{margin-top:1em;font-family:Georgia,serif;font-style:italic;font-size:clamp(11px,1.8vw,18px);color:#e6dcc8;max-width:36em}
+.credit{margin-top:.6em;font-family:Georgia,serif;font-size:clamp(10px,1.5vw,14px);color:#c8bba6}
+body.icon{background-position:center 30%}
+body.icon .wrap{justify-content:center;text-align:center;padding:8%}
+body.icon .fine,body.icon .credit{display:none}
+body.icon h1{font-size:54px}
+</style>
+</head>
+<body>
+<div class="veil"></div>
+<div class="wrap">
+  <div class="eye">Greenhollow Vale</div>
+  <h1>Shards of Vael</h1>
+  <div class="sub">Vault Runners</div>
+  <p class="fine">A squad dungeon run under the broken Lantern moon.</p>
+  <p class="credit">3D models by Kenney · CC0</p>
+</div>
+<script>
+if (location.hash === '#icon') document.body.classList.add('icon');
+</script>
+</body>
+</html>
