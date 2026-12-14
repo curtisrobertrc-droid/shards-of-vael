@@ -484,10 +484,10 @@ async function submitScore(score, runMs) {
   const r = posted.week;
   const day = posted.day;
   if (r.ok && day.ok) note.textContent = nick.avatar + ' ' + nick.nickname + ' is on the ledger.';
-  else if (r.unsupported || day.unsupported) note.textContent = 'The ledger refused game id “vael”. Your score is saved on this device. Vael still needs adding to the arcade allow-list (it currently allows deadspan and outpost).';
+  else if (r.unsupported || day.unsupported) note.textContent = 'The ledger refused this score. It\'s saved on this device.';
   else if (r.ok) note.textContent = nick.avatar + ' ' + nick.nickname + ' is on the weekly ledger. Today’s board did not take the score.';
   else if (day.ok) note.textContent = nick.avatar + ' ' + nick.nickname + ' is on today’s ledger. The weekly board did not take the score.';
-  else note.textContent = 'Your score is saved on this device. ' + (r.error || day.error || 'The ledger did not answer.') + ' On the public site, a refusal means vael is not on the allow-list yet.';
+  else note.textContent = 'Your score is saved on this device. ' + (r.error || day.error || 'The ledger did not answer.');
 }
 
 function ads(name) {
@@ -640,14 +640,17 @@ function openBoard() {
       const box = $('boardlist');
       if (!box) return;
       if (!r.ok && r.unsupported) {
-        box.innerHTML = `<p class="warn">The ledger does not know “vael” yet. Scores stay on this device until vael is added to the allow-list beside deadspan and outpost.</p>`;
+        box.innerHTML = `<p class="warn">The ledger refused this score. It's saved on this device.</p>`;
         return;
       }
       if (!r.ok) { box.innerHTML = `<p class="warn">${r.error || 'No answer.'}</p>`; return; }
       if (!r.entries.length) {
-        box.innerHTML = period === 'day'
-          ? `<p>No guardians on today’s ledger yet. Run the daily vault.</p>`
-          : `<p>No scores for ${r.weekKey || 'this week'} yet.</p>`;
+        const empty = period === 'day'
+          ? 'No guardians on today’s ledger yet. Run the daily vault.'
+          : period === 'all'
+            ? 'No guardians on the all-time ledger yet.'
+            : `No scores for ${r.weekKey || 'this week'} yet.`;
+        box.innerHTML = `<p>${empty}</p>`;
         return;
       }
       box.innerHTML = r.entries.map((e, i) => `<div class="row"><span>${i + 1}. ${e.avatar || ''} ${e.nickname}</span><b>${e.score}</b></div>`).join('');

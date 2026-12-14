@@ -99,7 +99,9 @@ check('omitted today date follows london now', calls[0].url.includes('date=' + l
 const main = readFileSync(new URL('../js/main.js', import.meta.url), 'utf8');
 check('three tabs', main.includes('>Today<') && main.includes('>This week<') && main.includes('>All time<'));
 check('today empty copy', main.includes('No guardians on today’s ledger yet. Run the daily vault.'));
-check('week empty copy unchanged', main.includes("No scores for ${r.weekKey || 'this week'} yet."));
+check('week empty copy', main.includes("No scores for ${r.weekKey || 'this week'} yet."));
+check('all time empty copy', main.includes('No guardians on the all-time ledger yet.'));
+check('refusal copy', main.includes("The ledger refused this score. It's saved on this device.") && !main.includes('deadspan and outpost') && !main.includes('allow-list'));
 check('daily win posts through submitDaily', main.includes('board.submitDaily('));
 
 if (failed) {
