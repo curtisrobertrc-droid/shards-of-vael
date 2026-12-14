@@ -15,7 +15,7 @@ const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 
 const FALLBACK_ADJECTIVES = ['Amber', 'Bold', 'Brave', 'Bright', 'Calm', 'Cloudy', 'Cosy', 'Cosmic', 'Dusty', 'Gentle', 'Golden', 'Happy', 'Kind', 'Lucky', 'Lunar', 'Merry', 'Misty', 'Nimble', 'Plucky', 'Quiet', 'Rapid', 'Rusty', 'Silver', 'Starry', 'Sunny', 'Swift', 'Tiny', 'Velvet', 'Warm', 'Wild'];
 const FALLBACK_NOUNS = ['Badger', 'Beacon', 'Birch', 'Bunny', 'Clover', 'Comet', 'Deer', 'Duck', 'Finch', 'Fox', 'Frog', 'Heron', 'Lantern', 'Maple', 'Marble', 'Mole', 'Moth', 'Mouse', 'Newt', 'Otter', 'Pebble', 'Pigeon', 'Pippin', 'Robin', 'Sparrow', 'Squirrel', 'Starling', 'Turtle', 'Willow', 'Wren'];
-const AVATARS = ['🦊', '🦉', '🐢', '🦌', '🐝', '🌟', '🍀', '🌙', '🐦', '🐰'];
+export const AVATARS = ['🦊', '🦉', '🐢', '🦌', '🐝', '🌟', '🍀', '🌙', '🐦', '🐰'];
 const WORD_RE = /^[\p{L}][\p{L}'-]{0,20}$/u;
 
 export function cleanWordList(list) {

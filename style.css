@@ -82,6 +82,12 @@ body.touch #bossbar .bt{display:none}
 #loadfill{height:100%;width:0;background:linear-gradient(#8a1a14,#c9a24a)}
 #loadnote{position:absolute;inset:0;font-size:11px;line-height:18px;color:#f3ead7}
 #tbuttons{display:flex;flex-direction:column;gap:10px;align-items:center}
+.challenge{width:min(420px,88vw);background:linear-gradient(#24160e,#140e0c);border:1px solid #e2c27a;padding:12px 14px 14px;text-align:center}
+.challenge p{margin:0;font-family:"Cinzel",serif;font-size:15px;line-height:1.4;color:#f0d090}
+#challenge-go{margin-top:10px}
+.challenge.expired{border-color:#6a5032;background:#140e0c}
+.challenge.expired p{font-family:"EB Garamond",Georgia,serif;font-style:italic;color:#e7b8a0;font-size:18px}
+.linkcopied{position:fixed;left:50%;top:22px;transform:translateX(-50%);z-index:11;font-family:"Cinzel",serif;font-size:18px;letter-spacing:.4px;color:#e2c27a;background:rgba(18,12,8,.94);border:1px solid #c6a15a;padding:8px 18px;pointer-events:none}
 #tbuttons button,.pbtn{min-width:220px;padding:10px 16px;background:linear-gradient(#2a2018,#140e0c);border:1px solid #6a5032;color:#f3ead7;font-family:"Cinzel",serif}
 #tbuttons button.big,.pbtn.go{background:linear-gradient(#5a1c14,#240c0c);border-color:#c6a15a;font-size:18px}
 .info{text-align:left;background:rgba(0,0,0,.45);border:1px solid #3a2e22;padding:12px 14px;margin-top:12px;line-height:1.45}

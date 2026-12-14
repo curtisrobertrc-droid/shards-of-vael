@@ -41,6 +41,10 @@
     <p class="lede">The Lantern moon is broken. The vault changes at London dawn.</p>
     <div id="loadbar"><div id="loadfill"></div><span id="loadnote">Waking the beacon…</span></div>
     <div id="tbuttons" class="hidden">
+      <div id="challenge" class="challenge hidden">
+        <p id="challenge-copy"></p>
+        <button id="challenge-go" class="big hidden" type="button">Beat it</button>
+      </div>
       <button id="btn-continue" class="big hidden">Continue</button>
       <button id="btn-new" class="big">New expedition</button>
       <button id="btn-style" class="big">Style shop</button>
@@ -67,6 +71,7 @@
 
 <div id="overlay" class="screen hidden"></div>
 <div id="panel" class="hidden"><div class="phead"><span id="ptitle"></span><button id="pclose" type="button">✕</button></div><div id="pbody"></div></div>
+<div id="linkcopied" class="linkcopied hidden">Link copied</div>
 <div id="fade"></div>
 <script type="module" src="js/main.js"></script>
 </body>
