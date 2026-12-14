@@ -2,7 +2,7 @@
 // Nicknames are two words from the arcade lists. No free-text names.
 // Game id is 'vael'. The server allow-list does not include it yet.
 
-export const ARCADE_URL = 'https://deadspan-arcade.netlify.app';
+export const ARCADE_URL = 'https://deadspan-arcade.curtis-robert-rc.workers.dev';
 export const GAME_ID = 'vael';
 const NICK_KEY = 'vael_nick_v1';
 const MAX_SCORE = 99999999;
