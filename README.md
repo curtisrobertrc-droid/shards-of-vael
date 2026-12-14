@@ -25,7 +25,7 @@ On a phone, the stick is on the left and the buttons are on the right.
 
 ## Ledger
 
-Daily scores go to the Deadspan Arcade at `https://deadspan-arcade.netlify.app`, game id `vael`, in the same shape as Deadspan: Outpost. Nicknames are two words from the arcade’s list.
+Daily scores go to the Deadspan Arcade at `https://deadspan-arcade.curtis-robert-rc.workers.dev`, game id `vael`, in the same shape as Deadspan: Outpost. Nicknames are two words from the arcade’s list.
 
 The server allow-list currently accepts `deadspan` and `outpost` only. Until `vael` is added, the game saves the score on this device and says the ledger refused it.
 

@@ -49,7 +49,7 @@ That checks Gleam earning, the London featured row, legendary placement, season 
 - Unzip each zip and confirm `index.html` is at the top, not inside a folder.
 - The itch zip must not contain `js/y8.js`.
 - The Y8 zip must contain `js/y8.js`, and `index.html` must load it.
-- Search the Pages and itch files for `http` calls. The only network call in the game is the Deadspan Arcade leaderboard (`https://deadspan-arcade.netlify.app`). There is no analytics, chat, or ad host.
+- Search the Pages and itch files for `http` calls. The only network call in the game is the Deadspan Arcade leaderboard (`https://deadspan-arcade.curtis-robert-rc.workers.dev`). There is no analytics, chat, or ad host.
 
 ## Leaderboard
 
