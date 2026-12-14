@@ -5,7 +5,7 @@
 //
 // Usage: node scripts/build.mjs
 import { mkdir, readFile, writeFile, cp, rm, access } from 'node:fs/promises';
-import { execSync } from 'node:child_process';
+import { execFileSync, execSync } from 'node:child_process';
 import path from 'node:path';
 
 const root = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..');
@@ -38,7 +38,7 @@ async function stage(dir, { y8 }) {
   for (const file of ['three.module.min.js', 'LICENSE-three.txt']) {
     await cp(path.join(root, 'lib', file), path.join(dir, 'lib', file));
   }
-  for (const file of ['GLTFLoader.js', 'SkeletonUtils.js']) {
+  for (const file of ['GLTFLoader.js', 'SkeletonUtils.js', 'BufferGeometryUtils.js']) {
     await cp(path.join(root, 'lib/addons', file), path.join(dir, 'lib/addons', file));
   }
   await cp(path.join(root, 'fonts'), path.join(dir, 'fonts'), { recursive: true });
@@ -55,10 +55,24 @@ async function stage(dir, { y8 }) {
     await mkdir(path.dirname(to), { recursive: true });
     await cp(from, to);
   }
+  // Models reference assets/<kit>/Textures/ next to the .glb (usually colormap.png).
+  for (const folder of new Set(assets.map((a) => a.split('/')[0]))) {
+    const tex = path.join(root, 'assets', folder, 'Textures');
+    try {
+      await access(tex);
+    } catch {
+      continue;
+    }
+    await cp(tex, path.join(dir, 'assets', folder, 'Textures'), { recursive: true });
+  }
   for (const lic of ['LICENSE-kenney.txt', 'LICENSE-kenney-audio.txt']) {
     await cp(path.join(root, 'assets', lic), path.join(dir, 'assets', lic));
   }
   await cp(path.join(root, 'CREDITS.md'), path.join(dir, 'CREDITS.md'));
+}
+
+function checkStaged(dir) {
+  execFileSync(process.execPath, [path.join(root, 'tools/stage-check.mjs'), dir], { stdio: 'inherit' });
 }
 
 function zip(dir, outName) {
@@ -74,6 +88,9 @@ const y8html = await readFile(path.join(y8dir, 'index.html'), 'utf8');
 if (!y8html.includes('js/y8.js')) throw new Error('Y8 package is missing the stub');
 const pagesHtml = await readFile(path.join(pages, 'index.html'), 'utf8');
 if (pagesHtml.includes('y8.js')) throw new Error('Pages package must not reference ads');
+// dist/pages is what the itch zip contains. The repository root Pages site is not staged here.
+checkStaged(pages);
+checkStaged(y8dir);
 zip(pages, 'shards-of-vael-itch.zip');
 zip(y8dir, 'shards-of-vael-y8.zip');
 console.log('pages', pages);
