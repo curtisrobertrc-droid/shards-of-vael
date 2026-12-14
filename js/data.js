@@ -259,6 +259,11 @@ export function hashSeed(str) {
   return h >>> 0;
 }
 
+// The daily vault for a London date. A challenge for that day uses this same seed.
+export function dailyVaultSeed(date) {
+  return hashSeed('vael-vault-' + date);
+}
+
 export function mulberry(a) {
   let s = a >>> 0;
   return function () {

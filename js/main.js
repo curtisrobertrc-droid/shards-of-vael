@@ -4,11 +4,12 @@ import { createPost } from './fx.js';
 import { createCombat } from './combat.js';
 import { buildHub, buildChamber, dropGroup, tickFireflies } from './world.js';
 import { unlock, loadSfx, preloadMusic, setMood, audioSettings, snd } from './audio.js';
-import { createBoard, readNick, writeNick, nicknameFromLists, isListedNickname } from './board.js';
+import { createBoard, readNick, writeNick, nicknameFromLists, isListedNickname, AVATARS } from './board.js';
+import { readLaunch, shareChallenge } from './challenge.js';
 import {
   GAME_TITLE, GAME_SUB, INTRO, HEROES, HERO_ORDER, SKILLS, GEAR, THEMES, BOSSES,
   SHARD_KEY, RARITY, LEVEL_CAP, levelCost, walletValue, spendShards, heroStats,
-  londonDate, hashSeed, makeRooms, vaultScore, BARKS, SLOTS,
+  londonDate, hashSeed, dailyVaultSeed, makeRooms, vaultScore, BARKS, SLOTS,
 } from './data.js';
 import * as Shop from './shop.js';
 import * as Style from './styleui.js';
@@ -269,9 +270,10 @@ function clearFoeLabels() {
   for (const h of sim.heroes) if (h.el) { h.el.remove(); h.el = null; }
 }
 
-function startRun(mode) {
-  const date = londonDate();
-  const seed = mode === 'daily' ? hashSeed('vael-vault-' + date) : (hashSeed('vael-endless-' + date) ^ (Math.floor(Math.random() * 1e9) >>> 0));
+function startRun(mode, vaultDate) {
+  const today = londonDate();
+  const date = mode === 'daily' && vaultDate === today ? vaultDate : today;
+  const seed = mode === 'daily' ? dailyVaultSeed(date) : (hashSeed('vael-endless-' + date) ^ (Math.floor(Math.random() * 1e9) >>> 0));
   const rooms = makeRooms(seed, mode === 'daily' ? 9 : 9, 0);
   run = {
     mode, seed, date, rooms, index: 0, door: false,
@@ -457,6 +459,7 @@ function showEnd(score) {
     <p>Chambers ${run.chambers} · bosses ${run.bosses} · ${Math.floor(run.ms / 1000)}s<br>Purse now ${shards} shards.</p>
     ${earn}
     <div id="boardnote" class="warn"></div>
+    ${win && run.mode === 'daily' ? '<div class="btnrow"><button class="pbtn" id="end-challenge" type="button">Challenge a friend</button></div>' : ''}
     <div class="btnrow">
       ${win ? '<button class="pbtn go" id="end-again">Run the vault again</button>' : '<button class="pbtn go" id="end-retry">Retry</button>'}
       <button class="pbtn" id="end-camp">${win ? 'Back to the beacon' : 'Retreat with half'}</button>
@@ -464,9 +467,73 @@ function showEnd(score) {
   </div>`;
   if (win && run.mode === 'daily') submitScore(score, run.ms);
   else if (!win) $('boardnote').textContent = 'Retry leaves these shards in the vault. Retreat keeps half.';
+  const challengeBtn = $('end-challenge');
+  if (challengeBtn) challengeBtn.onclick = () => shareDaily(score);
   $('end-camp').onclick = () => { if (!win) bank(0.5); fade(enterHub); };
   const again = $('end-again') || $('end-retry');
   again.onclick = () => { const mode = run.mode; fade(() => startRun(mode)); };
+}
+
+function shareDaily(score) {
+  const listed = nick && isListedNickname(nick.nickname, board.lists());
+  const composed = listed ? ((nick.avatar ? nick.avatar + ' ' : '') + nick.nickname) : '';
+  shareChallenge({
+    protocol: location.protocol,
+    origin: location.origin,
+    pathname: location.pathname,
+    date: run && run.date,
+    today: londonDate(),
+    score,
+    nick: composed,
+    lists: board.lists(),
+    avatars: AVATARS,
+    portal: window.VAEL_PORTAL || '',
+    navigator,
+  }).then((res) => {
+    if (res && res.method === 'copy' && res.ok) showCopied();
+  }, () => {});
+}
+
+let copiedTimer = 0;
+function showCopied() {
+  const el = $('linkcopied');
+  if (!el) return;
+  el.classList.remove('hidden');
+  clearTimeout(copiedTimer);
+  copiedTimer = setTimeout(() => el.classList.add('hidden'), 1400);
+}
+
+function paintChallenge() {
+  const box = $('challenge');
+  const copy = $('challenge-copy');
+  const go = $('challenge-go');
+  if (!box || !copy) return;
+  const launch = readLaunch(location.search, londonDate(), board.lists(), AVATARS);
+  if (!launch) {
+    box.classList.add('hidden');
+    return;
+  }
+  copy.textContent = launch.text;
+  box.classList.toggle('expired', launch.status !== 'live');
+  box.classList.remove('hidden');
+  if (go) go.classList.toggle('hidden', launch.status !== 'live');
+}
+
+function beginChallenge(date) {
+  const launch = readLaunch(location.search, londonDate(), board.lists(), AVATARS);
+  if (!launch || launch.status !== 'live' || launch.date !== londonDate() || date !== launch.date) {
+    paintChallenge();
+    return;
+  }
+  save = loadSave() || freshSave();
+  writeSave();
+  try { Shop.migrateFromVault(save); } catch (e) { /* cosmetic purse only */ }
+  paintPurse();
+  $('title').classList.add('hidden');
+  $('intro').classList.add('hidden');
+  $('hud').classList.remove('hidden');
+  combat.spawnParty(save, 0.8, 5.2);
+  startRun('daily', launch.date);
 }
 
 async function submitScore(score, runMs) {
@@ -1196,6 +1263,13 @@ function bootUI() {
   $('btn-season').onclick = () => { unlock(); openAtelier('season'); };
   $('btn-how').onclick = () => { $('howto').classList.toggle('hidden'); $('credits').classList.add('hidden'); };
   $('btn-credits').onclick = () => { $('credits').classList.toggle('hidden'); $('howto').classList.add('hidden'); };
+  const challengeGo = $('challenge-go');
+  if (challengeGo) challengeGo.onclick = () => {
+    unlock();
+    const launch = readLaunch(location.search, londonDate(), board.lists(), AVATARS);
+    if (!launch || launch.status !== 'live') { paintChallenge(); return; }
+    beginChallenge(launch.date);
+  };
   $('btn-new').onclick = () => {
     unlock();
     if (loadSave() && !confirm('Begin again? The squad, shards and gear on this device will be cleared.')) return;
@@ -1232,9 +1306,13 @@ async function boot() {
     $('loadfill').style.width = '100%';
     audioSettings(save.settings);
     setMood('menu');
-    board.loadWords().then(() => { if (!nick) { nick = nicknameFromLists(board.lists(), ''); writeNick(nick); } });
+    board.loadWords().then(() => {
+      if (!nick) { nick = nicknameFromLists(board.lists(), ''); writeNick(nick); }
+      paintChallenge();
+    });
     $('loadbar').classList.add('hidden');
     $('tbuttons').classList.remove('hidden');
+    paintChallenge();
     try { Shop.migrateFromVault(save); } catch (e) { /* leaves the vault save untouched */ }
     if (loadSave()) $('btn-continue').classList.remove('hidden');
     bootUI();
