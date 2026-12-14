@@ -614,6 +614,7 @@ export function createCombat(scene, G, SkeletonUtils) {
 
   function auto(a, tgt) {
     if (!tgt || tgt.down || a.atkT > 0) return;
+    if (a.leader) sim.coachSwing = (sim.coachSwing | 0) + 1;
     face(a, tgt.pos.x, tgt.pos.z);
     a.atkT = a.atkInt || 1.05;
     const ranged = a.range > 4;
@@ -840,6 +841,11 @@ export function createCombat(scene, G, SkeletonUtils) {
       return;
     }
     if (sim.hold) return;
+    if (sim.coachCalm) {
+      e.moving = false;
+      if (e.char.lock <= 0) play(e.char, 'idle');
+      return;
+    }
     e.moving = false;
     const heroes = living(sim.heroes);
     if (!heroes.length || e.stun > 0) {
@@ -1151,6 +1157,7 @@ export function createCombat(scene, G, SkeletonUtils) {
       const id = h.skills[i];
       if (!id) return;
       if ((h.cd[id] || 0) > 0) return;
+      sim.coachCast = (sim.coachCast | 0) + 1;
       const sk = SKILLS[id];
       let tgt = sim.focus && !sim.focus.down ? sim.focus : nearest(h, sim.foes, (sk.range || 8) + 1);
       if (sk.range > 0 && !tgt) { ev('toast', { text: 'No foe in reach.' }); return; }

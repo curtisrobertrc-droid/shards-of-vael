@@ -13,6 +13,7 @@ import {
 } from './data.js';
 import * as Shop from './shop.js';
 import * as Style from './styleui.js';
+import { createCoach, readSeen, shouldShowCoach } from './coach.js';
 
 const SAVE_KEY = 'vael_vault_v1';
 const IS_TOUCH = (matchMedia && matchMedia('(pointer: coarse)').matches) || navigator.maxTouchPoints > 0;
@@ -89,6 +90,8 @@ let panel = null;
 let toastT = 0;
 let introPage = 0;
 let started = false;
+let coach = null;
+let coachReplay = false;
 const vtmp = new THREE.Vector3();
 const ray = new THREE.Raycaster();
 const ground = new THREE.Plane(UP, 0);
@@ -256,6 +259,8 @@ function enterHub() {
   combat.spawnParty(save, 0.8, 5.2);
   sim.draught.n = 3;
   sim.draught.cd = 0;
+  sim.coachCalm = false;
+  if (coach) coach.dismiss();
   setMood('hub');
   $('title').classList.add('hidden');
   $('intro').classList.add('hidden');
@@ -284,6 +289,7 @@ function startRun(mode, vaultDate) {
   sim.draught.n = 3;
   sim.draught.cd = 0;
   sim.hold = true;
+  sim.coachCalm = false;
   ending = null;
   $('overlay').classList.add('hidden');
   $('hurt').style.opacity = 0;
@@ -336,6 +342,22 @@ function enterRoom(index, first) {
   }
   if (!first) snd.click();
   setMood(room.kind === 'boss' ? 'boss' : 'explore');
+  offerCoach();
+}
+
+function offerCoach() {
+  if (!coach) return;
+  if (!run || run.index !== 0) {
+    if (coach.running) coach.dismiss();
+    return;
+  }
+  const replay = coachReplay;
+  coachReplay = false;
+  if (!shouldShowCoach({ seen: readSeen(), replay, chamber: 0 })) {
+    if (coach.running && !coach.locked) coach.dismiss();
+    return;
+  }
+  coach.begin();
 }
 
 function roomRects(room, prev, door) {
@@ -414,6 +436,7 @@ function beginWin() {
   combat.vacuum();
   run.won = true;
   run.ms = performance.now() - run.t0;
+  if (coach) coach.dismiss();
   run.chambers = Math.max(run.chambers, run.index + 1);
   const score = vaultScore(run);
   bank(1);
@@ -433,6 +456,7 @@ function beginFail() {
   if (!run || ending) return;
   ending = 'dead';
   sim.hold = true;
+  if (coach) coach.dismiss();
   combat.vacuum();
   run.ms = performance.now() - run.t0;
   ads('stop');
@@ -864,7 +888,7 @@ function drawHUD() {
       };
       box._a = mk('🎯', 'F', () => {
         const t = nearestFoe();
-        if (t) { sim.focus = t; sim.queued = null; }
+        if (t) { sim.focus = t; sim.queued = null; sim.coachMark = (sim.coachMark | 0) + 1; }
       });
       box._s = L.skills.map((id, i) => mk(SKILLS[id].icon, String(i + 1), () => combat.cast(i)));
       box._d = mk('🧪', 'Q', () => combat.draught(), String(sim.draught.n));
@@ -1110,6 +1134,22 @@ function frame(now) {
       s.scale.set(b * k, b * 1.35, 1);
     }
     watchFps(raw);
+    if (coach && coach.running) {
+      const L = combat.leader();
+      const door = built[built.length - 1]?.view?.door;
+      coach.tick({
+        paused: !!(sim.hold || panel || ending || cine),
+        leader: L ? { x: L.pos.x, z: L.pos.z } : null,
+        allies: sim.heroes.filter((h) => !h.leader).map((h) => ({ x: h.pos.x, z: h.pos.z })),
+        cast: sim.coachCast | 0,
+        swing: sim.coachSwing | 0,
+        mark: sim.coachMark | 0,
+        shards: run ? (run.shards.ash | 0) + (run.shards.bright | 0) + (run.shards.lantern | 0) : 0,
+        foes: sim.foes.filter((e) => !e.down).map((e) => ({ x: e.pos.x, y: 1.3, z: e.pos.z })),
+        drops: sim.drops.map((d) => ({ x: d.x, y: 0.8, z: d.z })),
+        door: door ? { x: door.position.x, y: 1.8, z: door.position.z } : null,
+      }, raw);
+    }
   }
   if (toastT > 0) { toastT -= raw; if (toastT <= 0) $('toast').textContent = ''; }
   post.render(now * 0.001);
@@ -1134,7 +1174,7 @@ function bootInput() {
     if (k === '1') combat.cast(0);
     else if (k === '2') combat.cast(1);
     else if (k === 'q') combat.draught();
-    else if (k === 'f') { const t = nearestFoe(); if (t) sim.focus = t; }
+    else if (k === 'f') { const t = nearestFoe(); if (t) { sim.focus = t; sim.coachMark = (sim.coachMark | 0) + 1; } }
     else if (k === 'e') interact();
     else if (k === 'm') { save.settings.mute = !save.settings.mute; audioSettings(save.settings); writeSave(); }
   });
@@ -1155,7 +1195,7 @@ function bootInput() {
       return;
     }
     const foe = combat.focusAt(e.clientX, e.clientY, (pos, y) => project(pos, y));
-    if (foe) { sim.focus = foe; combat.leader().dest = null; return; }
+    if (foe) { sim.focus = foe; sim.coachMark = (sim.coachMark | 0) + 1; combat.leader().dest = null; return; }
     const ndc = new THREE.Vector2((e.clientX / innerWidth) * 2 - 1, -(e.clientY / innerHeight) * 2 + 1);
     ray.setFromCamera(ndc, camera);
     if (ray.ray.intersectPlane(ground, hit)) {
@@ -1262,6 +1302,21 @@ function bootUI() {
   $('btn-style').onclick = () => { unlock(); openAtelier('shop'); };
   $('btn-season').onclick = () => { unlock(); openAtelier('season'); };
   $('btn-how').onclick = () => { $('howto').classList.toggle('hidden'); $('credits').classList.add('hidden'); };
+  $('btn-replay').onclick = () => {
+    unlock();
+    coachReplay = true;
+    save = loadSave() || freshSave();
+    try { Shop.migrateFromVault(save); } catch (e) { /* cosmetic purse only */ }
+    writeSave();
+    paintPurse();
+    $('title').classList.add('hidden');
+    $('intro').classList.add('hidden');
+    $('howto').classList.add('hidden');
+    $('credits').classList.add('hidden');
+    $('hud').classList.remove('hidden');
+    combat.spawnParty(save, 0.8, 5.2);
+    startRun('endless');
+  };
   $('btn-credits').onclick = () => { $('credits').classList.toggle('hidden'); $('howto').classList.add('hidden'); };
   const challengeGo = $('challenge-go');
   if (challengeGo) challengeGo.onclick = () => {
@@ -1312,6 +1367,13 @@ async function boot() {
     });
     $('loadbar').classList.add('hidden');
     $('tbuttons').classList.remove('hidden');
+    coach = createCoach({
+      touch: IS_TOUCH,
+      onCalm(on) { if (sim) sim.coachCalm = !!on; },
+      onAdvance() { snd.click(); },
+      onSkip() { snd.click(); },
+      project(x, y, z) { return project({ x, z }, y); },
+    });
     paintChallenge();
     try { Shop.migrateFromVault(save); } catch (e) { /* leaves the vault save untouched */ }
     if (loadSave()) $('btn-continue').classList.remove('hidden');
@@ -1334,6 +1396,12 @@ async function boot() {
       tier: () => effTier(),
       setQuality: (q) => { save.settings.quality = q; applyTier(q === 'auto' ? tier : q); },
       enterHub,
+      coach: {
+        get running() { return !!(coach && coach.running); },
+        get step() { return coach ? coach.step : ''; },
+        hold: (i) => { if (coach) coach.hold(i); },
+        begin: () => { if (coach) coach.begin(); },
+      },
     };
   } catch (err) {
     $('loadnote').textContent = 'The beacon would not light. Refresh the page. ' + (err && err.message ? err.message : '');

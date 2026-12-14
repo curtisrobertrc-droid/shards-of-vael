@@ -51,6 +51,7 @@
       <button id="btn-season">Season</button>
       <p id="menupurse" class="menupurse"></p>
       <button id="btn-how">How to play</button>
+      <button id="btn-replay">Replay tutorial</button>
       <button id="btn-credits">Credits</button>
     </div>
     <div id="howto" class="hidden info"></div>
@@ -72,6 +73,18 @@
 <div id="overlay" class="screen hidden"></div>
 <div id="panel" class="hidden"><div class="phead"><span id="ptitle"></span><button id="pclose" type="button">✕</button></div><div id="pbody"></div></div>
 <div id="linkcopied" class="linkcopied hidden">Link copied</div>
+<div id="coach" hidden>
+  <canvas id="coachFx" aria-hidden="true"></canvas>
+  <div id="coachCard">
+    <div class="coachcopy">
+      <div id="coachKicker" class="coachkicker">Quiet first chamber</div>
+      <b id="coachTitle">Lead the way</b>
+      <p id="coachBody"></p>
+      <div id="coachPips" class="coachpips"></div>
+    </div>
+    <button id="coachSkip" type="button">Skip</button>
+  </div>
+</div>
 <div id="fade"></div>
 <script type="module" src="js/main.js"></script>
 </body>
