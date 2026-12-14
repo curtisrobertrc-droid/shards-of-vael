@@ -1,11 +1,17 @@
 // Deadspan Arcade leaderboard client, same shape as Deadspan: Outpost.
 // Nicknames are two words from the arcade lists. No free-text names.
-// Game id is 'vael'. The server allow-list does not include it yet.
+// Game id is 'vael'.
+// A daily vault win is posted twice. The first post has no period and fills
+// this week and all time. The second post is period 'day' with the London
+// date, which is the only write that reaches today's board.
+
+import { londonDate } from './data.js';
 
 export const ARCADE_URL = 'https://deadspan-arcade.curtis-robert-rc.workers.dev';
 export const GAME_ID = 'vael';
 const NICK_KEY = 'vael_nick_v1';
 const MAX_SCORE = 99999999;
+const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 
 const FALLBACK_ADJECTIVES = ['Amber', 'Bold', 'Brave', 'Bright', 'Calm', 'Cloudy', 'Cosy', 'Cosmic', 'Dusty', 'Gentle', 'Golden', 'Happy', 'Kind', 'Lucky', 'Lunar', 'Merry', 'Misty', 'Nimble', 'Plucky', 'Quiet', 'Rapid', 'Rusty', 'Silver', 'Starry', 'Sunny', 'Swift', 'Tiny', 'Velvet', 'Warm', 'Wild'];
 const FALLBACK_NOUNS = ['Badger', 'Beacon', 'Birch', 'Bunny', 'Clover', 'Comet', 'Deer', 'Duck', 'Finch', 'Fox', 'Frog', 'Heron', 'Lantern', 'Maple', 'Marble', 'Mole', 'Moth', 'Mouse', 'Newt', 'Otter', 'Pebble', 'Pigeon', 'Pippin', 'Robin', 'Sparrow', 'Squirrel', 'Starling', 'Turtle', 'Willow', 'Wren'];
@@ -82,7 +88,7 @@ export function platformOf() {
   return 'web';
 }
 
-function buildBody({ nickname, avatar, score, runMs }) {
+function buildBody({ nickname, avatar, score, runMs, period, date }) {
   const body = {
     game: GAME_ID,
     nickname: String(nickname || ''),
@@ -90,7 +96,15 @@ function buildBody({ nickname, avatar, score, runMs }) {
     platform: platformOf(),
     runMs: Math.max(0, Math.min(24 * 60 * 60 * 1000, runMs | 0)),
   };
-  if (AVATARS.includes(avatar)) body.avatar = avatar;
+  // Week and all-time accept only a character:color portrait, so a guardian
+  // mark on that post is refused and the score never lands. Today's bucket
+  // accepts the mark. It rides on the day post only.
+  const day = period === 'day' && DATE_RE.test(String(date || ''));
+  if (day) {
+    body.period = 'day';
+    body.date = String(date);
+    if (AVATARS.includes(avatar)) body.avatar = avatar;
+  }
   return body;
 }
 
@@ -120,14 +134,22 @@ export function createBoard() {
       if (next.length === 2) lists = next;
       return lists;
     },
-    async scores(period) {
-      const p = period === 'all' ? 'all' : 'week';
-      const r = await fetchJson(`${ARCADE_URL}/api/scores?game=${GAME_ID}&period=${p}&limit=20`, { cache: 'no-store' }, 5000);
+    async scores(period, date) {
+      const p = period === 'all' ? 'all' : period === 'day' ? 'day' : 'week';
+      let url = `${ARCADE_URL}/api/scores?game=${GAME_ID}&period=${p}`;
+      if (p === 'day') {
+        const day = date == null ? londonDate() : String(date);
+        if (!DATE_RE.test(day)) return { ok: false, entries: [], error: 'Date must be YYYY-MM-DD' };
+        url += `&date=${day}`;
+      }
+      url += '&limit=20';
+      const r = await fetchJson(url, { cache: 'no-store' }, 5000);
       if (!r.ok) return { ok: false, entries: [], error: r.error, unsupported: /not supported/i.test(r.error || '') };
       const entries = Array.isArray(r.data.entries) ? r.data.entries : [];
       return {
         ok: true,
         weekKey: r.data.weekKey || '',
+        date: r.data.date || '',
         entries: entries.slice(0, 20).map((e) => ({
           nickname: String(e.nickname || 'Guardian').slice(0, 48),
           avatar: e.avatar ? String(e.avatar).slice(0, 8) : '',
@@ -136,7 +158,10 @@ export function createBoard() {
       };
     },
     async submit(fields) {
-      const body = buildBody(fields);
+      if (fields && fields.period === 'day' && !DATE_RE.test(String(fields.date || ''))) {
+        return { ok: false, error: 'Date must be YYYY-MM-DD' };
+      }
+      const body = buildBody(fields || {});
       if (!isListedNickname(body.nickname, lists) || body.score <= 0) return { ok: false, error: 'Pick a nickname from the word list first.' };
       const r = await fetchJson(`${ARCADE_URL}/api/scores`, {
         method: 'POST',
@@ -144,10 +169,24 @@ export function createBoard() {
         body: JSON.stringify(body),
       }, 5000);
       if (!r.ok) return { ok: false, error: r.error, unsupported: /not supported/i.test(r.error || '') };
-      try {
-        if (window.parent !== window) window.parent.postMessage({ type: 'deadspan-arcade:score', score: body.score }, '*');
-      } catch (e) { /* ignore */ }
+      if (!body.period) {
+        try {
+          if (window.parent !== window) window.parent.postMessage({ type: 'deadspan-arcade:score', score: body.score }, '*');
+        } catch (e) { /* ignore */ }
+      }
       return { ok: true };
+    },
+    async submitDaily(fields, now) {
+      const date = londonDate(now);
+      const base = {
+        nickname: fields && fields.nickname,
+        avatar: fields && fields.avatar,
+        score: fields && fields.score,
+        runMs: fields && fields.runMs,
+      };
+      const week = await this.submit(base);
+      const day = await this.submit(Object.assign({}, base, { period: 'day', date }));
+      return { week, day, date };
     },
   };
 }

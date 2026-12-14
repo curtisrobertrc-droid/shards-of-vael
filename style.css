@@ -97,6 +97,10 @@ body.touch #bossbar .bt{display:none}
 .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
 .mini{min-width:0;padding:6px 10px;background:#241810;border:1px solid #6a5032;color:#f3ead7;font-family:"Cinzel",serif}
 .mini.on{border-color:#c6a15a;color:#f0d090}
+#boardtabs{margin-top:4px}
+#boardtabs .mini{flex:1 1 0;min-width:0;padding:6px 8px}
+#boardlist{margin-top:12px}
+#boardlist .row{justify-content:space-between}
 #overlay{z-index:10}
 #overlay .tbox{background:rgba(8,6,5,.72);border:1px solid #6a5032;padding:22px}
 .score{font-family:"Cinzel",serif;font-size:42px;color:#e2c27a}

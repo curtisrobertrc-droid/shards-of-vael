@@ -479,11 +479,15 @@ async function submitScore(score, runMs) {
     return;
   }
   note.textContent = 'Sending the score to the shared ledger…';
-  const r = await board.submit({ nickname: nick.nickname, avatar: nick.avatar, score, runMs });
+  const posted = await board.submitDaily({ nickname: nick.nickname, avatar: nick.avatar, score, runMs });
   if (!note.isConnected) return;
-  if (r.ok) note.textContent = nick.avatar + ' ' + nick.nickname + ' is on the ledger.';
-  else if (r.unsupported) note.textContent = 'The ledger refused game id “vael”. Your score is saved on this device. Vael still needs adding to the arcade allow-list (it currently allows deadspan and outpost).';
-  else note.textContent = 'Your score is saved on this device. ' + (r.error || 'The ledger did not answer.') + ' On the public site, a refusal means vael is not on the allow-list yet.';
+  const r = posted.week;
+  const day = posted.day;
+  if (r.ok && day.ok) note.textContent = nick.avatar + ' ' + nick.nickname + ' is on the ledger.';
+  else if (r.unsupported || day.unsupported) note.textContent = 'The ledger refused game id “vael”. Your score is saved on this device. Vael still needs adding to the arcade allow-list (it currently allows deadspan and outpost).';
+  else if (r.ok) note.textContent = nick.avatar + ' ' + nick.nickname + ' is on the weekly ledger. Today’s board did not take the score.';
+  else if (day.ok) note.textContent = nick.avatar + ' ' + nick.nickname + ' is on today’s ledger. The weekly board did not take the score.';
+  else note.textContent = 'Your score is saved on this device. ' + (r.error || day.error || 'The ledger did not answer.') + ' On the public site, a refusal means vael is not on the allow-list yet.';
 }
 
 function ads(name) {
@@ -606,30 +610,51 @@ function openGate() {
       <button class="pbtn go" data-act="daily">Enter the daily vault</button>
       <button class="pbtn" data-act="endless">Endless descent</button>
     </div>
-    <p>Eight chambers, then a keeper. Endless does not end until you do. Only the daily vault is sent to the shared ledger.</p>`);
+    <p>Eight chambers, then a keeper. Endless does not end until you do. Only the daily vault is sent to the shared ledger: today’s board, this week, and all time.</p>`);
   wirePanel();
 }
 function openBoard() {
+  let ticket = 0;
   openPanel('Notice board', `<p>Names on the ledger are two words from the arcade list. No free names.</p>
     <p>Your mark: <b id="nicknow">${nick ? nick.avatar + ' ' + nick.nickname : '…'}</b></p>
-    <div class="btnrow"><button class="mini" id="reroll">Another name</button></div>
+    <div class="btnrow"><button class="mini" id="reroll" type="button">Another name</button></div>
+    <div class="btnrow" id="boardtabs">
+      <button class="mini on" type="button" data-period="day">Today</button>
+      <button class="mini" type="button" data-period="week">This week</button>
+      <button class="mini" type="button" data-period="all">All time</button>
+    </div>
     <div id="boardlist">Asking the ledger…</div>`);
   $('reroll').onclick = () => {
     nick = nicknameFromLists(board.lists(), nick && nick.nickname);
     writeNick(nick);
     $('nicknow').textContent = nick.avatar + ' ' + nick.nickname;
   };
-  board.scores('week').then((r) => {
+  const show = (period) => {
+    const mine = ++ticket;
+    $('boardtabs').querySelectorAll('button').forEach((b) => b.classList.toggle('on', b.dataset.period === period));
     const el = $('boardlist');
-    if (!el) return;
-    if (!r.ok && r.unsupported) {
-      el.innerHTML = `<p class="warn">The ledger does not know “vael” yet. Scores stay on this device until vael is added to the allow-list beside deadspan and outpost.</p>`;
-      return;
-    }
-    if (!r.ok) { el.innerHTML = `<p class="warn">${r.error || 'No answer.'}</p>`; return; }
-    if (!r.entries.length) { el.innerHTML = `<p>No scores for ${r.weekKey || 'this week'} yet.</p>`; return; }
-    el.innerHTML = r.entries.map((e, i) => `<div class="row"><span>${i + 1}. ${e.avatar || ''} ${e.nickname}</span><b>${e.score}</b></div>`).join('');
-  });
+    if (el) el.textContent = 'Asking the ledger…';
+    const ask = period === 'day' ? board.scores('day', londonDate()) : board.scores(period);
+    ask.then((r) => {
+      if (mine !== ticket) return;
+      const box = $('boardlist');
+      if (!box) return;
+      if (!r.ok && r.unsupported) {
+        box.innerHTML = `<p class="warn">The ledger does not know “vael” yet. Scores stay on this device until vael is added to the allow-list beside deadspan and outpost.</p>`;
+        return;
+      }
+      if (!r.ok) { box.innerHTML = `<p class="warn">${r.error || 'No answer.'}</p>`; return; }
+      if (!r.entries.length) {
+        box.innerHTML = period === 'day'
+          ? `<p>No guardians on today’s ledger yet. Run the daily vault.</p>`
+          : `<p>No scores for ${r.weekKey || 'this week'} yet.</p>`;
+        return;
+      }
+      box.innerHTML = r.entries.map((e, i) => `<div class="row"><span>${i + 1}. ${e.avatar || ''} ${e.nickname}</span><b>${e.score}</b></div>`).join('');
+    });
+  };
+  $('boardtabs').querySelectorAll('button').forEach((b) => { b.onclick = () => show(b.dataset.period); });
+  show('day');
 }
 function wirePanel() {
   $('pbody').querySelectorAll('[data-act]').forEach((b) => {

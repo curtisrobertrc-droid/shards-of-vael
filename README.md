@@ -8,7 +8,7 @@ The Lantern moon is broken. Under the old mill, a vault rearranges itself at eve
 
 ## A run
 
-- **Beacon yard.** Edda sets the squad. Pip spends shards. The notice board is the shared ledger. The mill door starts the day.
+- **Beacon yard.** Edda sets the squad. Pip spends shards. The notice board is the shared ledger: Today, This week, and All time. The mill door starts the day.
 - **Daily vault.** Eight chambers and a keeper. The layout is seeded from the London date, so everyone has the same vault until dawn.
 - **Endless descent.** The same doors, and they do not stop. It gets harder. The endless score stays on this device. Only the daily vault is sent to the ledger.
 - **Between runs.** Raise a guardian, recruit Sir Caldus, Marla Reed, or Ness Bramble, and buy weapons, wards, and trinkets. Three rarities: Ash, Bright, Lantern.
@@ -25,9 +25,9 @@ On a phone, the stick is on the left and the buttons are on the right.
 
 ## Ledger
 
-Daily scores go to the Deadspan Arcade at `https://deadspan-arcade.curtis-robert-rc.workers.dev`, game id `vael`, in the same shape as Deadspan: Outpost. Nicknames are two words from the arcade’s list.
+Daily vault wins go to the Deadspan Arcade at `https://deadspan-arcade.curtis-robert-rc.workers.dev`, game id `vael`. Nicknames are two words from the arcade’s list. There is no free-text name and no chat.
 
-The server allow-list currently accepts `deadspan` and `outpost` only. Until `vael` is added, the game saves the score on this device and says the ledger refused it.
+A win is posted twice. The first post has no period, and that is what fills This week and All time. The second post sends `period: day` and the Europe/London date, which is the only way onto Today. The day follows `londonDate()` in `js/data.js`, the same clock as the vault. The guardian mark is sent on the day post. This week and All time leave it off, because those buckets refuse it.
 
 ## Credits
 
