@@ -1,5 +1,8 @@
 import { readFileSync } from 'node:fs';
 import * as S from '../js/shop.js';
+import {
+  GEAR, salvageValue, sellStashItem, sellAshSpares, equipStashItem, slotCompare,
+} from '../js/data.js';
 
 let failed = 0;
 function check(name, cond, extra) {
@@ -216,6 +219,84 @@ check('accept does not invent other writes', Object.keys(JSON.parse(JSON.stringi
 const src = readFileSync(new URL('../js/shop.js', import.meta.url), 'utf8');
 check('fourfold path does not send data', !src.includes('postMessage') && !src.includes('fetch(') && !src.includes('XMLHttpRequest'));
 check('no paid or random reward hook', !/loot.?box|stripe|paypal|checkout|iap\b/i.test(src));
+
+check('salvage is half the cost, rounded down', GEAR.every((g) => salvageValue(g) === Math.max(1, Math.floor(g.cost * 0.5))));
+check('salvage never pays less than one ash', salvageValue({ cost: 0 }) === 1 && salvageValue({ cost: 1 }) === 1 && salvageValue({}) === 1);
+check('an odd price rounds down', salvageValue({ cost: 27 }) === 13 && salvageValue({ cost: 155 }) === 77);
+
+function gearKit() {
+  const blade = { id: 'sword1', slot: 'weapon', rarity: 0, name: 'Militia Blade', dmg: 4, cost: 28 };
+  const tunic = { id: 'ward1', slot: 'ward', rarity: 0, name: 'Padded Tunic', hp: 24, armor: 2, cost: 28 };
+  const wick = { id: 'trink1', slot: 'trinket', rarity: 0, name: 'Pip’s Lucky Wick', haste: 0.08, cost: 26 };
+  const reaver = { id: 'sword2', slot: 'weapon', rarity: 1, name: 'Thornwood Reaver', dmg: 8, cost: 72 };
+  const heart = { id: 'trink2', slot: 'trinket', rarity: 1, name: 'Bramble’s Heartseed', heal: 0.22, crit: 4, cost: 80 };
+  const aegis = { id: 'ward3', slot: 'ward', rarity: 2, name: 'Lantern-Warden’s Aegis', hp: 90, armor: 10, cost: 160 };
+  const worn = { ...blade, uid: 'worn' };
+  return {
+    worn,
+    reaver,
+    tunic,
+    save: {
+      shards: { ash: 5, bright: 2, lantern: 1 },
+      roster: {
+        warden: { lv: 1, gear: { weapon: worn, trinket: { ...wick, uid: 'worn-wick' } } },
+        edda: { lv: 1, gear: {} },
+        pip: { lv: 1, gear: { weapon: { id: 'sword3', slot: 'weapon', rarity: 2, name: 'Ashen Oathblade', dmg: 14, cost: 150 } } },
+      },
+      stash: [
+        { ...reaver, uid: 'b' },
+        { ...tunic, uid: 't' },
+        { ...wick, uid: 'w' },
+        { ...aegis, uid: 'a' },
+        { ...blade, uid: 's' },
+        { ...heart, uid: 'h' },
+      ],
+    },
+  };
+}
+
+const single = gearKit();
+const soldAsh = salvageValue(single.tunic);
+const beforeLen = single.save.stash.length;
+const sold = sellStashItem(single.save, 1);
+check('selling one stash piece pays its salvage', sold === soldAsh && single.save.shards.ash === 5 + soldAsh, String(sold));
+check('selling removes only that piece', single.save.stash.length === beforeLen - 1 && !single.save.stash.some((g) => g.uid === 't'));
+check('a single sale leaves bright and lantern gear', single.save.stash.some((g) => g.uid === 'b') && single.save.stash.some((g) => g.uid === 'a') && single.save.stash.some((g) => g.uid === 'h'));
+check('a single sale does not touch other shards or equipped gear', single.save.shards.bright === 2 && single.save.shards.lantern === 1 && single.save.roster.warden.gear.weapon === single.worn);
+check('a missing stash index sells nothing', sellStashItem(single.save, 40) === 0 && sellStashItem(single.save, -1) === 0 && single.save.shards.ash === 5 + soldAsh);
+
+const bulk = gearKit();
+const ashSum = bulk.save.stash.filter((g) => g.rarity === 0).reduce((n, g) => n + salvageValue(g), 0);
+const bulkGain = sellAshSpares(bulk.save);
+check('ash spares pay the exact sum', bulkGain === ashSum && ashSum === salvageValue(bulk.tunic) + 13 + 14 && bulk.save.shards.ash === 5 + ashSum, String(bulkGain));
+check('ash spares leave bright and lantern pieces, in order', bulk.save.stash.map((g) => g.uid).join(',') === 'b,a,h');
+check('ash spares never unequip gear', bulk.save.roster.warden.gear.weapon === bulk.worn && bulk.save.roster.pip.gear.weapon.name === 'Ashen Oathblade');
+check('ash spares leave bright and lantern purses alone', bulk.save.shards.bright === 2 && bulk.save.shards.lantern === 1);
+check('a second spare sale finds nothing', sellAshSpares(bulk.save) === 0 && bulk.save.shards.ash === 5 + ashSum && bulk.save.stash.length === 3);
+
+const swap = gearKit();
+const moved = equipStashItem(swap.save, 0, 'warden');
+check('equipping takes the stash piece', moved && moved.equipped.uid === 'b' && swap.save.roster.warden.gear.weapon.uid === 'b');
+check('equipping returns the previous piece to the stash', moved.returned === swap.worn && swap.save.stash[swap.save.stash.length - 1] === swap.worn);
+check('equipping leaves the other stash pieces in order', swap.save.stash.slice(0, -1).map((g) => g.uid).join(',') === 't,w,a,s,h');
+check('equipping does not touch another slot', swap.save.roster.warden.gear.trinket.uid === 'worn-wick');
+const ontoEmpty = equipStashItem(swap.save, 0, 'edda');
+check('an empty slot takes the piece and returns nothing', ontoEmpty.equipped.uid === 't' && ontoEmpty.returned === null && swap.save.roster.edda.gear.ward.uid === 't');
+check('an empty slot does not invent a stash piece', !swap.save.stash.some((g) => g.uid === 't') && swap.save.stash.filter((g) => g.slot === 'ward').every((g) => g.uid !== 't'));
+check('unknown hero equips nothing', equipStashItem(swap.save, 0, 'nobody') === null);
+
+const reaver = { name: 'Thornwood Reaver', dmg: 8, cost: 72 };
+const up = slotCompare(reaver, { name: 'Militia Blade', dmg: 4, cost: 28 });
+const empty = slotCompare(reaver, null);
+const down = slotCompare(reaver, { name: 'Ashen Oathblade', dmg: 14, cost: 150 });
+const side = slotCompare(
+  { name: 'Bramble’s Heartseed', heal: 0.22, crit: 4 },
+  { name: 'Pip’s Lucky Wick', haste: 0.08 },
+);
+check('a stronger blade reads as an upgrade', up.mark === 'upgrade' && up.line === 'Militia Blade (+4 dmg) → +8 dmg', up.line);
+check('an empty slot reads as an upgrade', empty.mark === 'upgrade' && empty.line === 'Empty → +8 dmg', empty.line);
+check('a weaker blade reads as a downgrade', down.mark === 'downgrade' && down.line === 'Ashen Oathblade (+14 dmg) → +8 dmg');
+check('mixed stats read as a sidegrade', side.mark === 'sidegrade' && side.line === 'Pip’s Lucky Wick (+0.08 haste) → +4 crit, +0.22 heal', side.line);
 
 if (failed) { console.error(failed + ' failed'); process.exit(1); }
 console.log('all passed');

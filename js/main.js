@@ -10,6 +10,7 @@ import {
   GAME_TITLE, GAME_SUB, INTRO, HEROES, HERO_ORDER, SKILLS, GEAR, THEMES, BOSSES,
   SHARD_KEY, RARITY, LEVEL_CAP, levelCost, walletValue, spendShards, heroStats,
   londonDate, hashSeed, dailyVaultSeed, makeRooms, vaultScore, BARKS, SLOTS,
+  statLine, salvageValue, sellStashItem, sellAshSpares, equipStashItem, slotCompare,
 } from './data.js';
 import * as Shop from './shop.js';
 import * as Style from './styleui.js';
@@ -87,6 +88,7 @@ let ending = null;
 let cine = null;
 let activeLamps = [];
 let panel = null;
+let shopScroll = 0;
 let toastT = 0;
 let introPage = 0;
 let started = false;
@@ -681,16 +683,34 @@ function openSquad() {
   openPanel('Edda’s post', `<p><i>${bark}</i></p><p>Squad of four. You lead one. The others follow and fight.</p>${lines}`);
   wirePanel();
 }
-function openShop() {
-  const purse = `Purse: <span class="ash">${save.shards.ash} ash</span> · <span class="bright">${save.shards.bright} bright</span> · <span class="lantern">${save.shards.lantern} lantern</span> (${walletValue(save.shards)})`;
-  const stock = GEAR.map((g) => `<div class="row card"><div><b class="r${g.rarity}">${g.name}</b><br>${RARITY[g.rarity].name} ${g.slot} · ${statLine(g)}</div><button class="mini" data-act="buy" data-id="${g.id}">${g.cost} shards</button></div>`).join('');
-  const stash = save.stash.length ? save.stash.map((g, i) => `<button class="mini" data-act="equip" data-i="${i}"><span class="r${g.rarity}">${g.name}</span></button>`).join(' ') : '<p>Nothing waiting.</p>';
-  const bark = BARKS.pip[Math.floor(Math.random() * BARKS.pip.length)];
-  openPanel('Pip’s stall', `<p><i>${bark}</i></p><p>${purse}</p><h3>Stash</h3><div class="row">${stash}</div><h3>For sale</h3>${stock}<p>Equipping asks which guardian wears it.</p>`);
-  wirePanel();
+function esc(s) {
+  return String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 }
-function statLine(g) {
-  return ['dmg', 'hp', 'armor', 'crit', 'haste', 'heal'].filter((k) => g[k]).map((k) => `+${g[k]} ${k}`).join(', ');
+function slotLabel(id) {
+  const s = SLOTS.find((x) => x.id === id);
+  return s ? s.name : (id || '');
+}
+function openShop(opts = {}) {
+  const box = $('panel');
+  if (!opts.keep) {
+    if (panel === 'Pip’s stall' && box) shopScroll = box.scrollTop;
+    else shopScroll = 0;
+  }
+  const purse = `Purse: <span class="ash">${save.shards.ash} ash</span> · <span class="bright">${save.shards.bright} bright</span> · <span class="lantern">${save.shards.lantern} lantern</span> (${walletValue(save.shards)})`;
+  const stock = GEAR.map((g) => `<div class="row card"><div><b class="r${g.rarity}">${esc(g.name)}</b><br>${RARITY[g.rarity].name} ${g.slot} · ${esc(statLine(g))}</div><button class="mini" data-act="buy" data-id="${g.id}">${g.cost} shards</button></div>`).join('');
+  const ash = save.stash.filter((g) => g && g.rarity === 0);
+  const ashSum = ash.reduce((n, g) => n + salvageValue(g), 0);
+  const bulk = ash.length >= 2
+    ? `<button class="mini sellash" type="button" data-act="sellash">Sell Ash spares (+${ashSum} ash)</button>`
+    : '';
+  const stash = save.stash.length ? `<div class="stash-list">${save.stash.map((g, i) => `<div class="gcard">
+      <div class="gcopy"><b class="r${g.rarity | 0}">${esc(g.name)}</b><small>${esc(RARITY[g.rarity] ? RARITY[g.rarity].name : 'Ash')} · ${esc(slotLabel(g.slot))} · ${esc(statLine(g) || '—')}</small></div>
+      <div class="gacts"><button class="mini" type="button" data-act="equip" data-i="${i}">Equip</button><button class="mini sell" type="button" data-act="sell" data-i="${i}">Sell (+${salvageValue(g)} ash)</button></div>
+    </div>`).join('')}</div>` : '<p>Nothing waiting.</p>';
+  const bark = BARKS.pip[Math.floor(Math.random() * BARKS.pip.length)];
+  openPanel('Pip’s stall', `<p><i>${esc(bark)}</i></p><p>${purse}</p><h3 class="shophead">Stash</h3>${bulk}${stash}<h3 class="shophead">For sale</h3>${stock}<p>Equipping asks which guardian wears it.</p>`);
+  if (box) box.scrollTop = shopScroll;
+  wirePanel();
 }
 function openGate() {
   const date = londonDate();
@@ -763,6 +783,8 @@ function wirePanel() {
       else if (act === 'lv') upgrade(id);
       else if (act === 'buy') buy(b.dataset.id);
       else if (act === 'equip') askEquip(+b.dataset.i);
+      else if (act === 'sell') sellOne(+b.dataset.i);
+      else if (act === 'sellash') sellSpares();
     };
   });
 }
@@ -812,21 +834,41 @@ function buy(gid) {
   snd.coin();
   openShop();
 }
+function sellOne(index) {
+  const gained = sellStashItem(save, index);
+  if (!gained) return;
+  writeSave();
+  snd.coin();
+  openShop();
+}
+function sellSpares() {
+  const gained = sellAshSpares(save);
+  if (!gained) return;
+  writeSave();
+  snd.coin();
+  openShop();
+}
+const MARK = { upgrade: 'Upgrade', sidegrade: 'Sidegrade', downgrade: 'Downgrade' };
 function askEquip(index) {
   const g = save.stash[index];
   if (!g) return;
-  const buttons = partyIds().map((id) => `<button class="mini" data-who="${id}">${HEROES[id].name}</button>`).join('');
-  openPanel('Who wears it?', `<p class="r${g.rarity}">${g.name}</p><p>${statLine(g)}</p><div class="row" id="who">${buttons}</div>`);
+  const box = $('panel');
+  if (panel === 'Pip’s stall' && box) shopScroll = box.scrollTop;
+  const buttons = partyIds().map((id) => {
+    ensureRoster(id);
+    const worn = save.roster[id].gear[g.slot] || null;
+    const cmp = slotCompare(g, worn);
+    return `<button class="who" type="button" data-who="${id}"><span class="whoname">${esc(HEROES[id].name)}</span><span class="mark ${cmp.mark}">${MARK[cmp.mark]}</span><span class="cmp">${esc(cmp.line)}</span></button>`;
+  }).join('');
+  openPanel('Who wears it?', `<p class="r${g.rarity}"><b>${esc(g.name)}</b> <span class="gslot">${esc(RARITY[g.rarity] ? RARITY[g.rarity].name : '')} ${esc(slotLabel(g.slot))}</span></p><p>${esc(statLine(g))}</p><div class="who-list" id="who">${buttons}</div>`);
   $('who').querySelectorAll('[data-who]').forEach((b) => b.onclick = () => {
     const id = b.dataset.who;
     ensureRoster(id);
-    const prev = save.roster[id].gear[g.slot];
-    save.roster[id].gear[g.slot] = g;
-    save.stash.splice(index, 1);
-    if (prev) save.stash.push(prev);
+    if (!equipStashItem(save, index, id)) return;
     snd.loot();
+    writeSave();
     if (sim.mode === 'hub') combat.spawnParty(save, combat.leader().pos.x, combat.leader().pos.z);
-    openShop();
+    openShop({ keep: true });
   });
 }
 

@@ -223,6 +223,82 @@ export function spendShards(shards, cost) {
   return left === 0;
 }
 
+const GEAR_STATS = ['dmg', 'hp', 'armor', 'crit', 'haste', 'heal'];
+
+export function statLine(gear) {
+  if (!gear) return '';
+  return GEAR_STATS.filter((k) => gear[k]).map((k) => `+${gear[k]} ${k}`).join(', ');
+}
+
+// Half the shop price, rounded down, and never less than one ash shard.
+export function salvageValue(gear) {
+  return Math.max(1, Math.floor((gear.cost || 0) * 0.5));
+}
+
+function isAshGear(gear) {
+  return !!gear && gear.rarity === 0;
+}
+
+export function sellStashItem(save, index) {
+  const stash = save && save.stash;
+  if (!stash || !Number.isInteger(index) || index < 0 || index >= stash.length) return 0;
+  const [gear] = stash.splice(index, 1);
+  const gain = salvageValue(gear);
+  if (!save.shards) save.shards = { ash: 0, bright: 0, lantern: 0 };
+  save.shards.ash = (save.shards.ash | 0) + gain;
+  return gain;
+}
+
+export function sellAshSpares(save) {
+  const stash = (save && save.stash) || [];
+  let gain = 0;
+  const keep = [];
+  for (const gear of stash) {
+    if (isAshGear(gear)) gain += salvageValue(gear);
+    else keep.push(gear);
+  }
+  save.stash = keep;
+  if (!gain) return 0;
+  if (!save.shards) save.shards = { ash: 0, bright: 0, lantern: 0 };
+  save.shards.ash = (save.shards.ash | 0) + gain;
+  return gain;
+}
+
+export function equipStashItem(save, index, heroId) {
+  const stash = save && save.stash;
+  if (!stash || !Number.isInteger(index) || index < 0 || index >= stash.length) return null;
+  const gear = stash[index];
+  const rec = save.roster && save.roster[heroId];
+  if (!gear || !gear.slot || !rec) return null;
+  if (!rec.gear) rec.gear = {};
+  const prev = rec.gear[gear.slot] || null;
+  rec.gear[gear.slot] = gear;
+  stash.splice(index, 1);
+  if (prev) stash.push(prev);
+  return { equipped: gear, returned: prev };
+}
+
+function compareMark(incoming, equipped) {
+  let better = 0;
+  let worse = 0;
+  for (const k of GEAR_STATS) {
+    const d = (incoming[k] || 0) - (equipped[k] || 0);
+    if (d > 1e-9) better++;
+    else if (d < -1e-9) worse++;
+  }
+  if (better && !worse) return 'upgrade';
+  if (worse && !better) return 'downgrade';
+  return 'sidegrade';
+}
+
+export function slotCompare(incoming, equipped) {
+  const next = statLine(incoming);
+  if (!equipped) return { mark: 'upgrade', line: `Empty → ${next}` };
+  const cur = statLine(equipped);
+  const line = `${equipped.name}${cur ? ` (${cur})` : ''} → ${next}`;
+  return { mark: compareMark(incoming, equipped), line };
+}
+
 export function heroStats(def, lv, gear) {
   const g = gear || {};
   let hp = def.hp * (1 + (lv - 1) * 0.09);
