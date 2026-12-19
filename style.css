@@ -25,10 +25,14 @@ body.cine #letterbox .top,body.cine #letterbox .bot{height:11vh}
 .ft.crit{color:#ffd060;font-size:24px}.ft.dmg{color:#f4efe4}.ft.hurt{color:#ff5a45}.ft.heal{color:#9dffa8}.ft.loot{color:#e2c27a;font-size:14px}
 #hud{position:fixed;inset:0;pointer-events:none;z-index:4}
 #hud button,#hud #joy,#joy{pointer-events:auto}
-#party{position:absolute;left:12px;top:12px;width:min(250px,46vw);display:flex;flex-direction:column;gap:6px}
+#party{position:absolute;left:12px;top:12px;width:min(250px,46vw);display:flex;flex-direction:column;gap:6px;pointer-events:auto}
 .pf{background:linear-gradient(rgba(18,14,12,.9),rgba(8,6,6,.9));border:1px solid #5a4630;padding:5px 8px}
+body:not(.touch) .pf:not(.down){cursor:pointer}
+body:not(.touch) .pf:not(.down):hover{border-color:#e2c27a}
 .pf.lead{border-color:#c6a15a}
 .pf.down{opacity:.45}
+.partyhint{font-family:"Cinzel",serif;font-size:11px;letter-spacing:1.4px;color:#e2c27a;text-shadow:0 1px 2px #000,0 0 4px #000;line-height:1.2;padding-left:2px}
+body.touch .partyhint{display:none}
 .pn{font-family:"Cinzel",serif;font-size:13px}
 .pn i{font-style:normal;color:#b7a88a;font-size:11px;margin-left:6px}
 .bar{height:8px;background:#140c0a;border:1px solid #000;margin-top:3px}
