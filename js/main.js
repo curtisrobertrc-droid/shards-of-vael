@@ -632,8 +632,8 @@ function showPause() {
 
 function howText() {
   return IS_TOUCH
-    ? '<b>Phone.</b> Drag the stick to move. The buttons are attack-focus, two skills, a draught and the door. Tap a foe to mark them. The squad follows.'
-    : '<b>Keys.</b> WASD moves. Click a foe to mark them, click the ground to walk. 1 and 2 are the leader’s skills, Q is a draught, F marks the nearest foe, E talks in the village, Esc pauses, M mutes.';
+    ? '<b>Phone.</b> Drag the stick to move. The buttons are attack-focus, two skills, a draught and the door. Tap a foe to mark them. Tap a squad card to switch leader. The squad follows.'
+    : '<b>Keys.</b> WASD moves. Click a foe to mark them, click the ground to walk. 1 and 2 are the leader’s skills, Q is a draught, F marks the nearest foe, E talks in the village, Esc pauses, M mutes. Click a squad card or press Tab to switch leader.';
 }
 function creditsText() {
   return `<p><b>Shards of Vael</b> is an original world by Rob, his son and the people of Greenhollow. No names or places are taken from any other game.</p>
@@ -889,12 +889,67 @@ function interact() {
   else if (best === 'gate') openGate();
 }
 
+const partyCards = new Map();
+function syncParty() {
+  const box = $('party');
+  let hint = box.querySelector('.partyhint');
+  if (!hint) {
+    hint = document.createElement('div');
+    hint.className = 'partyhint';
+    hint.textContent = '[Tab]';
+    hint.setAttribute('aria-hidden', 'true');
+    box.appendChild(hint);
+  }
+  const heroes = sim.heroes;
+  const look = heroes[0] && heroes[0]._style;
+  const frame = look && look.frameStyle ? ('frame-' + look.frameStyle) : '';
+  const crestOn = !!(look && look.crestStyle);
+  const seen = new Set();
+  let prev = null;
+  for (const h of heroes) {
+    let card = partyCards.get(h.id);
+    if (!card || !card.isConnected) {
+      card = document.createElement('div');
+      card.className = 'pf';
+      card.dataset.id = h.id;
+      card.setAttribute('role', 'button');
+      card.tabIndex = -1;
+      const pn = document.createElement('div');
+      pn.className = 'pn';
+      const crest = document.createElement('i');
+      crest.className = 'pcrest';
+      const name = document.createTextNode('');
+      const role = document.createElement('i');
+      pn.append(crest, name, role);
+      const bar = document.createElement('div');
+      bar.className = 'bar';
+      const fill = document.createElement('div');
+      bar.appendChild(fill);
+      card.append(pn, bar);
+      card._crest = crest;
+      card._name = name;
+      card._role = role;
+      card._fill = fill;
+      partyCards.set(h.id, card);
+    }
+    seen.add(h.id);
+    if (card._name.nodeValue !== h.name) card._name.nodeValue = h.name;
+    if (card._role.textContent !== h.role) card._role.textContent = h.role;
+    card._crest.style.display = crestOn ? 'inline-block' : 'none';
+    const cls = 'pf' + (frame ? ' ' + frame : '') + (h.leader ? ' lead' : '') + (h.down ? ' down' : '');
+    if (card.className !== cls) card.className = cls;
+    const pct = Math.max(0, 100 * h.hp / Math.max(1, h.maxHp));
+    card._fill.style.width = pct + '%';
+    if (card.parentNode !== box || card.previousSibling !== prev) box.insertBefore(card, prev ? prev.nextSibling : box.firstChild);
+    prev = card;
+  }
+  for (const [id, card] of partyCards) {
+    if (!seen.has(id)) { card.remove(); partyCards.delete(id); }
+  }
+}
 function drawHUD() {
   const L = combat.leader();
-  const look = sim.heroes[0] && sim.heroes[0]._style;
-  const frameCls = look && look.frameStyle ? (' frame-' + look.frameStyle) : '';
-  const crest = look && look.crestStyle ? '<i class="pcrest"></i>' : '';
-  $('party').innerHTML = sim.heroes.map((h) => `<div class="pf${frameCls} ${h.leader ? 'lead' : ''} ${h.down ? 'down' : ''}"><div class="pn">${crest}${h.name} <i>${h.role}</i></div><div class="bar"><div style="width:${Math.max(0, 100 * h.hp / h.maxHp)}%"></div></div></div>`).join('');
+  syncParty();
   const purse = sim.mode === 'run' && run
     ? `<div class="ash">${run.shards.ash} ash</div><div class="bright">${run.shards.bright} bright</div><div class="lantern">${run.shards.lantern} lantern</div>`
     : `<div class="ash">${save.shards.ash} ash</div><div class="bright">${save.shards.bright} bright</div><div class="lantern">${save.shards.lantern} lantern</div>`;
@@ -1051,7 +1106,11 @@ function consumeEvents() {
     else if (e.type === 'snd') {
       const fn = snd[e.n];
       if (fn) fn();
-    } else if (e.type === 'toast' && e.text) toast(e.text, e.sub || '');
+    }     else if (e.type === 'toast' && e.text) toast(e.text, e.sub || '');
+    else if (e.type === 'lead' && e.id && save.leader !== e.id) {
+      save.leader = e.id;
+      writeSave();
+    }
     else if (e.type === 'clear' && run && !ending) openDoor();
     else if (e.type === 'fail') failed = true;
     else if (e.type === 'bossdown') boss = true;
@@ -1198,13 +1257,50 @@ function frame(now) {
 }
 const clock = new THREE.Clock();
 
+function typingTarget(e) {
+  const t = (e && e.target) || document.activeElement;
+  if (!t || !t.tagName) return false;
+  const tag = t.tagName;
+  return tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || !!t.isContentEditable;
+}
+function canLeadNow() {
+  if (!started || !sim || !combat) return false;
+  if (panel || ending || cine || sim.hold) return false;
+  const overlay = $('overlay');
+  if (overlay && !overlay.classList.contains('hidden')) return false;
+  if (!$('title').classList.contains('hidden')) return false;
+  if (!$('intro').classList.contains('hidden')) return false;
+  const atelier = $('atelier');
+  if (atelier && !atelier.classList.contains('hidden')) return false;
+  return true;
+}
 function bootInput() {
+  const party = $('party');
+  const onParty = (e) => {
+    e.stopPropagation();
+    if (e.type === 'touchstart' && e.cancelable) e.preventDefault();
+    const card = e.target && e.target.closest ? e.target.closest('.pf') : null;
+    if (!card || !canLeadNow()) return;
+    const id = card.dataset.id;
+    const hero = id && sim.heroes.find((h) => h.id === id);
+    if (!hero || hero.down || hero.leader) return;
+    combat.setLeader(id);
+    drawHUD();
+  };
+  party.addEventListener('pointerdown', onParty, true);
+  party.addEventListener('touchstart', onParty, { capture: true, passive: false });
   addEventListener('keydown', (e) => {
     if (!started) return;
     const k = e.key.toLowerCase();
     keys[k] = true;
     unlock();
-    if (k === 'tab') e.preventDefault();
+    if (k === 'tab') {
+      e.preventDefault();
+      if (e.repeat || !canLeadNow() || typingTarget(e)) return;
+      combat.cycleLeader();
+      drawHUD();
+      return;
+    }
     if (e.repeat) return;
     if (k === 'escape') {
       if (panel) closePanel();
@@ -1430,6 +1526,9 @@ async function boot() {
       get save() { return save; },
       get run() { return run; },
       smash: () => combat.smash(),
+      setLeader: (id) => combat.setLeader(id),
+      cycleLeader: () => combat.cycleLeader(),
+      harm: (id, raw) => combat.harm(id, raw),
       win: () => beginWin(),
       fail: () => beginFail(),
       startDaily: () => startRun('daily'),

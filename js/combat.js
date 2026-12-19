@@ -227,6 +227,40 @@ export function createCombat(scene, G, SkeletonUtils) {
 
   function leader() { return sim.heroes.find((h) => h.leader) || sim.heroes[0]; }
   function living(list) { return list.filter((a) => a && !a.down); }
+
+  function nextLiving(from) {
+    const list = sim.heroes;
+    if (!list.length) return null;
+    const start = from ? list.indexOf(from) : -1;
+    for (let i = 1; i <= list.length; i++) {
+      const h = list[(start + i + list.length) % list.length];
+      if (h && !h.down) return h;
+    }
+    return null;
+  }
+
+  function setLeader(id, opt = {}) {
+    const next = sim.heroes.find((h) => h.id === id && !h.down);
+    if (!next || next.leader) return next || null;
+    for (const h of sim.heroes) {
+      h.leader = false;
+      h.dest = null;
+    }
+    next.leader = true;
+    next.dest = null;
+    sim.queued = null;
+    sim.leaderId = next.id;
+    if (opt.toast) ev('toast', { text: next.name + ' takes the lead', sub: opt.sub || '' });
+    ev('lead', { id: next.id, name: next.name });
+    return next;
+  }
+
+  function cycleLeader() {
+    const cur = leader();
+    const next = nextLiving(cur);
+    if (!next || next === cur) return cur || null;
+    return setLeader(next.id);
+  }
   function dist(a, b) { return Math.hypot(a.pos.x - b.pos.x, a.pos.z - b.pos.z); }
 
   function nearest(from, list, max = 99) {
@@ -473,8 +507,14 @@ export function createCombat(scene, G, SkeletonUtils) {
     if (!a.ally) burst(new THREE.Vector3(a.pos.x, 0.8, a.pos.z), a.def?.eyes || 0xc8b8a0, 14, { speed: 2, up: 1.4, life: 0.7, soft: true });
     if (sim.focus === a) sim.focus = null;
     if (a.ally) {
-      if (a.leader) ev('fail');
       ev('snd', { n: 'hurt' });
+      const rest = living(sim.heroes);
+      if (!rest.length) ev('fail');
+      else if (a.leader) {
+        const next = nextLiving(a);
+        if (next) setLeader(next.id, { toast: true, sub: a.name + ' has fallen.' });
+        else ev('fail');
+      }
       return;
     }
     a.deathT = 0;
@@ -1145,6 +1185,14 @@ export function createCombat(scene, G, SkeletonUtils) {
   return {
     sim,
     leader,
+    setLeader,
+    cycleLeader,
+    harm(id, raw) {
+      const h = (id && sim.heroes.find((a) => a.id === id)) || leader();
+      if (!h || h.down) return false;
+      strike(h, raw == null ? 1e6 : raw, null);
+      return !!h.down;
+    },
     spawnParty,
     refreshLooks() { for (const h of sim.heroes) applyStyle(h); },
     clearFoes,
